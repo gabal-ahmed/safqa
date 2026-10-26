@@ -54,9 +54,7 @@
 
 ---
 
-## ⚙️ Configuration & Customization
 
-The core parameters can be customized via `src/main/resources/application.properties`:
 
 ```properties
 # Auction Engine Settings
