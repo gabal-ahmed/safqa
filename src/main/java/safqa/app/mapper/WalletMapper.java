@@ -1,8 +1,10 @@
 package safqa.app.mapper;
 
 import org.springframework.stereotype.Component;
+import safqa.app.dto.DepositHoldResponse;
 import safqa.app.dto.WalletResponse;
 import safqa.app.dto.WalletTransactionResponse;
+import safqa.app.model.DepositHold;
 import safqa.app.model.Wallet;
 import safqa.app.model.WalletTransaction;
 
@@ -35,6 +37,21 @@ public class WalletMapper {
                 .referenceId(transaction.getReferenceId())
                 .description(transaction.getDescription())
                 .createdAt(transaction.getCreatedAt())
+                .build();
+    }
+
+    public DepositHoldResponse toDepositHoldResponse(DepositHold hold) {
+        if (hold == null) {
+            return null;
+        }
+
+        return DepositHoldResponse.builder()
+                .id(hold.getId())
+                .userId(hold.getUser() != null ? hold.getUser().getId() : null)
+                .auctionId(hold.getAuction() != null ? hold.getAuction().getId() : null)
+                .amount(hold.getAmount())
+                .status(hold.getStatus())
+                .createdAt(hold.getCreatedAt())
                 .build();
     }
 }

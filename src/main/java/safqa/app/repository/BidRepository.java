@@ -16,6 +16,8 @@ public interface BidRepository extends JpaRepository<Bid, Long> {
 
     Page<Bid> findByAuctionId(Long auctionId, Pageable pageable);
 
+    Page<Bid> findByAuctionIdOrderByCreatedAtDesc(Long auctionId, Pageable pageable);
+
     Optional<Bid> findTopByAuctionIdOrderByAmountDesc(Long auctionId);
 
     long countByAuctionId(Long auctionId);

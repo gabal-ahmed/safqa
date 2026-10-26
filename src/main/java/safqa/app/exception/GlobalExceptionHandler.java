@@ -99,6 +99,18 @@ public class GlobalExceptionHandler  {
         return buildResponse(HttpStatus.CONFLICT, "النظام مشغول حالياً بمعالجة مزايدة أخرى على هذا المزاد، يرجى المحاولة مجدداً.");
     }
 
+    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLockingFailureException(org.springframework.dao.OptimisticLockingFailureException ex) {
+        log.warn("Optimistic locking conflict: {}", ex.getMessage());
+        return buildResponse(HttpStatus.CONFLICT, "تم تعديل البيانات بواسطة عملية أخرى متزامنة، يرجى إعادة المحاولة.");
+    }
+
+    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
+    public ResponseEntity<ErrorResponse> handleIllegalStateAndArgumentException(RuntimeException ex) {
+        log.warn("Business logic validation error: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     // دالة مساعدة لتفادي تكرار كتابة الـ Builder
     private ResponseEntity<ErrorResponse> buildResponse(HttpStatus status, String message) {
         ErrorResponse response = ErrorResponse.builder()

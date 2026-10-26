@@ -7,6 +7,9 @@ import jakarta.persistence.EntityManagerFactory;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import org.springframework.context.annotation.Import;
+
+@Import(TestcontainersConfiguration.class)
 @SpringBootTest
 class SchemaValidationTest {
 
