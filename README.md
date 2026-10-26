@@ -40,8 +40,7 @@
 | **Authentication** | Spring Security + JJWT (0.12.x) |
 | **Monitoring** | Spring Boot Admin Server |
 | **Testing** | JUnit 5, Testcontainers (PostgreSQL & Redis) |
-
----
+---------------------
 
 ## 🗄️ Data Model Overview
 
@@ -56,16 +55,6 @@
 
 
 
-```properties
-# Auction Engine Settings
-auction.sniping-window-seconds=10     # Last-second window to detect bid sniping
-auction.extension-seconds=60          # Additional time added when a snipe attempt occurs
-auction.commission-percentage=0.03    # Platform commission on winning bids (e.g. 3%)
-
-# Security
-jwt.secret-key=YOUR_STRONG_SECRET_KEY
-jwt.expiration-time=86400000          # 24 Hours
-```
 
 ---
 
