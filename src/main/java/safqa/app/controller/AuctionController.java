@@ -8,10 +8,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import safqa.app.dto.AuctionResponse;
 import safqa.app.dto.CreateAuctionRequest;
+import safqa.app.enums.AuctionStatus;
 import safqa.app.enums.Role;
 import safqa.app.security.CustomUserDetails;
 import safqa.app.service.AuctionService;
@@ -40,10 +42,23 @@ public class AuctionController {
      */
     @GetMapping("/active")
     public ResponseEntity<Page<AuctionResponse>> getActiveAuctions(
+            @RequestParam(required = false) String category,
             @PageableDefault(size = 20, sort = "endTime", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        Page<AuctionResponse> response = auctionService.getActiveAuctions(pageable);
+        Page<AuctionResponse> response = auctionService.getActiveAuctions(pageable, category);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * كل المزادات للوحة المسؤول
+     */
+    @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<AuctionResponse>> getAllAuctions(
+            @RequestParam(required = false) AuctionStatus status,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(auctionService.getAllAuctions(pageable, status));
     }
 
     /**

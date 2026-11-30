@@ -35,4 +35,50 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Auction a WHERE a.id = :id")
     Optional<Auction> findByIdForUpdate(@Param("id") Long id);
+
+    /** Associations needed by settlement, initialized in one query. */
+    @Query("SELECT DISTINCT a FROM Auction a " +
+            "LEFT JOIN FETCH a.product p " +
+            "LEFT JOIN FETCH a.seller " +
+            "LEFT JOIN FETCH a.winner " +
+            "WHERE a.id = :id")
+    Optional<Auction> findByIdWithAssociations(@Param("id") Long id);
+
+    /** Detail view also initializes the product image collection. */
+    @Query("SELECT DISTINCT a FROM Auction a " +
+            "LEFT JOIN FETCH a.product p " +
+            "LEFT JOIN FETCH p.images " +
+            "LEFT JOIN FETCH a.seller " +
+            "LEFT JOIN FETCH a.winner " +
+            "WHERE a.id = :id")
+    Optional<Auction> findByIdWithDetails(@Param("id") Long id);
+
+    @Query(value = "SELECT DISTINCT a FROM Auction a " +
+            "LEFT JOIN FETCH a.product p " +
+            "LEFT JOIN FETCH a.seller " +
+            "LEFT JOIN FETCH a.winner " +
+            "WHERE a.status = :status AND (:category IS NULL OR p.category = :category)",
+            countQuery = "SELECT COUNT(a) FROM Auction a " +
+                    "LEFT JOIN a.product p " +
+                    "WHERE a.status = :status AND (:category IS NULL OR p.category = :category)")
+    Page<Auction> findActiveWithAssociations(
+            @Param("status") AuctionStatus status,
+            @Param("category") String category,
+            Pageable pageable);
+
+    @Query(value = "SELECT DISTINCT a FROM Auction a " +
+            "LEFT JOIN FETCH a.product p " +
+            "LEFT JOIN FETCH a.seller " +
+            "LEFT JOIN FETCH a.winner " +
+            "WHERE a.seller.id = :sellerId",
+            countQuery = "SELECT COUNT(a) FROM Auction a WHERE a.seller.id = :sellerId")
+    Page<Auction> findBySellerIdWithAssociations(@Param("sellerId") Long sellerId, Pageable pageable);
+
+    @Query(value = "SELECT DISTINCT a FROM Auction a " +
+            "LEFT JOIN FETCH a.product p " +
+            "LEFT JOIN FETCH a.seller " +
+            "LEFT JOIN FETCH a.winner " +
+            "WHERE (:status IS NULL OR a.status = :status)",
+            countQuery = "SELECT COUNT(a) FROM Auction a WHERE (:status IS NULL OR a.status = :status)")
+    Page<Auction> findAllWithAssociations(@Param("status") AuctionStatus status, Pageable pageable);
 }

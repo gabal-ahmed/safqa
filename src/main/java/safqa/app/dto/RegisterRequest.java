@@ -1,6 +1,7 @@
 package safqa.app.dto;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -31,5 +32,6 @@ public class RegisterRequest {
     private String phoneNumber;
     private String address;
     @Builder.Default
-    private Role role = Role.USER; //default value set to USER
+    @JsonIgnore
+    private Role role = Role.USER; // never accepted from clients; always forced to USER
 }

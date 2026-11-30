@@ -7,9 +7,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import safqa.app.config.AuctionProperties;
+import safqa.app.dto.AuctionBidCountProjection;
 import safqa.app.dto.AuctionLiveUpdateDto;
 import safqa.app.dto.AuctionResponse;
 import safqa.app.dto.CreateAuctionRequest;
+import safqa.app.dto.ProductImageProjection;
 import safqa.app.enums.AuctionStatus;
 import safqa.app.exception.ResourceNotFoundException;
 import safqa.app.mapper.AuctionMapper;
@@ -25,7 +27,12 @@ import safqa.app.webSocket.AuctionEventPublisher;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -42,11 +49,7 @@ public class AuctionService {
     private final AuctionEventPublisher auctionEventPublisher;
 
     /**
-     * إنشاء مزاد جديد
-     *
-     * @param sellerId معرف البائع
-     * @param request  بيانات إنشاء المزاد
-     * @return استجابة المزاد المنشأ
+     * إنشاء مزاد جديد. أي مستخدم مسجل دخوله يمكنه إنشاء مزاد لمنتج يملكه.
      */
     @Transactional
     public AuctionResponse createAuction(Long sellerId, CreateAuctionRequest request) {
@@ -62,7 +65,6 @@ public class AuctionService {
             throw new IllegalArgumentException("لا يمكن إنشاء مزاد لمنتج لا تملكه");
         }
 
-        // التحقق من عدم وجود مزاد نشط أو مجدول لنفس المنتج
         boolean alreadyInAuction = auctionRepository.existsByProductIdAndStatusIn(
                 product.getId(),
                 List.of(AuctionStatus.ACTIVE, AuctionStatus.SCHEDULED)
@@ -75,7 +77,6 @@ public class AuctionService {
             throw new IllegalArgumentException("وقت بداية المزاد يجب أن يكون قبل وقت نهايته");
         }
 
-        // حساب مبلغ التأمين الافتراضي إذا لم يُحدد أو كان صفراً
         BigDecimal depositAmount = request.getDepositAmount();
         if (depositAmount == null || depositAmount.compareTo(BigDecimal.ZERO) <= 0) {
             BigDecimal depositRate = auctionProperties.getDefaultDepositPercentage() != null
@@ -104,36 +105,30 @@ public class AuctionService {
         Auction savedAuction = auctionRepository.save(auction);
         log.info("Auction created successfully with id: {}, status: {}", savedAuction.getId(), savedAuction.getStatus());
 
-        return auctionMapper.toResponse(savedAuction);
+        return auctionMapper.toResponse(savedAuction, 0L);
     }
 
-    /**
-     * جلب قائمة المزادات النشطة مع Pagination
-     */
     @Transactional(readOnly = true)
     public Page<AuctionResponse> getActiveAuctions(Pageable pageable) {
-        return auctionRepository.findByStatus(AuctionStatus.ACTIVE, pageable)
-                .map(auctionMapper::toResponse);
+        return getActiveAuctions(pageable, null);
     }
 
-    /**
-     * جلب تفاصيل مزاد معين بالمعرف
-     */
+    /** جلب المزادات النشطة مع Pagination وتصفية اختيارية حسب الفئة. */
+    @Transactional(readOnly = true)
+    public Page<AuctionResponse> getActiveAuctions(Pageable pageable, String category) {
+        String normalizedCategory = normalizeCategory(category);
+        return toResponsePage(auctionRepository.findActiveWithAssociations(
+                AuctionStatus.ACTIVE, normalizedCategory, pageable));
+    }
+
+    /** جلب تفاصيل مزاد معين بالمعرف مع كل الحقول المطلوبة للواجهة. */
     @Transactional(readOnly = true)
     public AuctionResponse getAuctionDetails(Long id) {
-        Auction auction = auctionRepository.findById(id)
+        Auction auction = auctionRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("المزاد غير موجود برقم: " + id));
-        return auctionMapper.toResponse(auction);
+        return auctionMapper.toResponse(auction, bidRepository.countByAuctionId(id));
     }
 
-    /**
-     * إلغاء المزاد وفك حجز مبالغ التأمين للمشاركين
-     *
-     * @param auctionId معرف المزاد
-     * @param userId    معرف المستخدم الطالب للإلغاء
-     * @param isAdmin   هل المستخدم يملك صلاحية المسؤول
-     * @return بيانات المزاد بعد الإلغاء
-     */
     @Transactional
     public AuctionResponse cancelAuction(Long auctionId, Long userId, boolean isAdmin) {
         log.info("Attempting to cancel auction: {} by user: {} (isAdmin: {})", auctionId, userId, isAdmin);
@@ -153,7 +148,6 @@ public class AuctionService {
             throw new IllegalStateException("لا يمكن إلغاء مزاد منتهٍ أو تمت تسويته");
         }
 
-        // إذا كان هناك مزايدات بالفعل، يمنع البائع العادي من الإلغاء لحماية المزايدين (ويسمح للمسؤول فقط)
         long bidCount = bidRepository.countByAuctionId(auctionId);
         if (bidCount > 0 && !isAdmin) {
             throw new IllegalStateException("لا يمكن للبائع إلغاء المزاد بعد بدء المزايدات الفعلية عليه");
@@ -162,11 +156,9 @@ public class AuctionService {
         auction.setStatus(AuctionStatus.CANCELLED);
         Auction savedAuction = auctionRepository.save(auction);
 
-        // فك حجز مبالغ التأمين لجميع المشاركين
         int releasedDeposits = walletService.releaseLosingDeposits(auctionId, null);
         log.info("Auction {} cancelled successfully. Released {} deposit holds.", auctionId, releasedDeposits);
 
-        // بث تحديث إلغاء المزاد عبر WebSocket
         auctionEventPublisher.publishAuctionUpdate(auctionId, AuctionLiveUpdateDto.builder()
                 .auctionId(auctionId)
                 .currentPrice(auction.getCurrentPrice())
@@ -176,21 +168,26 @@ public class AuctionService {
                 .timestamp(LocalDateTime.now())
                 .build());
 
-        return auctionMapper.toResponse(savedAuction);
+        return auctionMapper.toResponse(savedAuction, bidCount);
     }
 
-    /**
-     * جلب مزادات بائع معين مع Pagination
-     */
+    /** مزادات بائع معين مع Pagination. */
     @Transactional(readOnly = true)
     public Page<AuctionResponse> getAuctionsBySeller(Long sellerId, Pageable pageable) {
-        return auctionRepository.findBySellerId(sellerId, pageable)
-                .map(auctionMapper::toResponse);
+        return toResponsePage(auctionRepository.findBySellerIdWithAssociations(sellerId, pageable));
     }
 
-    /**
-     * بدء مزاد مجدول يدوياً أو عبر الـ Scheduler
-     */
+    /** كل المزادات للوحة المسؤول، مع تصفية اختيارية حسب الحالة. */
+    @Transactional(readOnly = true)
+    public Page<AuctionResponse> getAllAuctions(Pageable pageable) {
+        return getAllAuctions(pageable, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuctionResponse> getAllAuctions(Pageable pageable, AuctionStatus status) {
+        return toResponsePage(auctionRepository.findAllWithAssociations(status, pageable));
+    }
+
     @Transactional
     public AuctionResponse startAuction(Long auctionId) {
         Auction auction = auctionRepository.findByIdForUpdate(auctionId)
@@ -204,6 +201,69 @@ public class AuctionService {
         Auction saved = auctionRepository.save(auction);
         log.info("Auction {} has been started (status is now ACTIVE)", auctionId);
 
-        return auctionMapper.toResponse(saved);
+        return auctionMapper.toResponse(saved, bidRepository.countByAuctionId(auctionId));
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return null;
+        }
+        return category.trim();
+    }
+
+    /**
+     * يحوّل صفحة المزادات دون استعلامات متكررة لكل صف: عدّاد المزايدات والصور يُجلبان دفعة واحدة.
+     */
+    private Page<AuctionResponse> toResponsePage(Page<Auction> auctions) {
+        List<Auction> content = auctions.getContent();
+        if (content.isEmpty()) {
+            return auctions.map(auction -> auctionMapper.toResponse(auction, 0L, List.of()));
+        }
+
+        Set<Long> auctionIds = content.stream()
+                .map(Auction::getId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Long> productIds = content.stream()
+                .map(Auction::getProduct)
+                .filter(java.util.Objects::nonNull)
+                .map(Product::getId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        Map<Long, Long> bidCounts = bidCounts(auctionIds);
+        Map<Long, List<String>> imagesByProduct = imagesByProduct(productIds);
+
+        return auctions.map(auction -> {
+            Long productId = auction.getProduct() != null ? auction.getProduct().getId() : null;
+            List<String> images = productId != null
+                    ? imagesByProduct.getOrDefault(productId, List.of())
+                    : List.of();
+            return auctionMapper.toResponse(
+                    auction,
+                    bidCounts.getOrDefault(auction.getId(), 0L),
+                    images);
+        });
+    }
+
+    private Map<Long, Long> bidCounts(Set<Long> auctionIds) {
+        List<AuctionBidCountProjection> rows = auctionIds.isEmpty()
+                ? List.of()
+                : bidRepository.countByAuctionIds(auctionIds);
+        return rows.stream().collect(Collectors.toMap(
+                AuctionBidCountProjection::getAuctionId,
+                AuctionBidCountProjection::getBidCount,
+                (left, right) -> right));
+    }
+
+    private Map<Long, List<String>> imagesByProduct(Set<Long> productIds) {
+        List<ProductImageProjection> rows = productIds.isEmpty()
+                ? List.of()
+                : productRepository.findImagesByProductIds(productIds);
+        Map<Long, List<String>> result = new java.util.HashMap<>();
+        for (ProductImageProjection row : rows) {
+            result.computeIfAbsent(row.getProductId(), ignored -> new ArrayList<>()).add(row.getImageUrl());
+        }
+        return result;
     }
 }

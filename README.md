@@ -33,7 +33,7 @@
 |---|---|
 | **Language** | Java 17 |
 | **Framework** | Spring Boot 4.x / Spring Data JPA / Spring MVC |
-| **Real-time Messaging** | Spring WebSocket (STOMP / SockJS) |
+| **Real-time Messaging** | Spring WebSocket (native STOMP over `/ws`) |
 | **Concurrency & Caching**| Redis & Redisson Distributed Locks |
 | **Primary Database** | PostgreSQL |
 | **Schema Migration** | Flyway |
@@ -48,7 +48,7 @@
 - **Wallet & WalletTransaction**: Tracks user balance, credits, debits, and transaction history.
 - **DepositHold**: Manages frozen funds for active auction security deposits.
 - **Product**: Items listed for sale with starting prices, metadata, and conditions.
-- **Auction**: Auction life-cycle (`PENDING`, `ACTIVE`, `EXTENDED`, `CLOSED`, `SETTLED`), reserve prices, increments, and end timestamps.
+- **Auction**: Auction life-cycle (`SCHEDULED`, `ACTIVE`, `ENDED`, `PENDING_PAYMENT`, `COMPLETED`, `CANCELLED`), prices, increments, images, and end timestamps.
 - **Bid**: Bid ledger containing offer amounts, bidder references, and timestamps.
 
 ---
@@ -86,7 +86,7 @@ docker run -d --name safqa-redis -p 6379:6379 redis:7-alpine
 ./mvnw spring-boot:run
 ```
 
-The application will launch on `http://localhost:8080`.
+The application launches on `http://localhost:8080` by default. The frontend dev script starts it on `http://127.0.0.1:8081` because port 8080 is used by another local container. PostgreSQL is exposed on host port `65432` by the frontend dev script; Redis uses `6379`.
 
 ---
 
@@ -94,12 +94,51 @@ The application will launch on `http://localhost:8080`.
 
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/register` | Register new user | ❌ No |
+| `POST` | `/api/v1/auth/register` | Register new user (client-supplied roles are ignored; always `USER`) | ❌ No |
 | `POST` | `/api/v1/auth/login` | Authenticate & get JWT | ❌ No |
-| `GET` | `/api/v1/auctions` | List active auctions | ❌ No |
-| `POST` | `/api/v1/auctions/{id}/bid` | Place a concurrent-safe bid | ✅ Yes |
-| `GET` | `/api/v1/wallet/balance` | Get wallet details & deposits | ✅ Yes |
-| `WS` | `/ws-auction` | STOMP WebSocket connection | ❌/✅ Optional |
+| `GET` | `/api/v1/auctions/active` | Active auctions; optional `category`, sortable via `sort` | ❌ No |
+| `GET` | `/api/v1/auctions/{id}` | Auction detail with images, seller, bid count and next minimum | ❌ No |
+| `POST` | `/api/v1/auctions` | Create auction for a product you own | ✅ Yes |
+| `GET` | `/api/v1/auctions/my` | Current user's auctions | ✅ Yes |
+| `GET` | `/api/v1/auctions/all` | All auctions; optional `status` (admin only) | ✅ ADMIN |
+| `POST` | `/api/v1/auctions/{id}/cancel` | Cancel auction (seller/admin) | ✅ Yes |
+| `GET` | `/api/v1/products` | Products; optional `category` filter | ❌ No |
+| `GET` | `/api/v1/products/categories` | Supported category ids | ❌ No |
+| `GET` | `/api/v1/products/{id}` | Product detail | ❌ No |
+| `GET` | `/api/v1/products/my` | Current user's products | ✅ Yes |
+| `POST` | `/api/v1/products` | Create product | ✅ Yes |
+| `POST` | `/api/v1/images/upload` | Multipart image upload (`file`) | ✅ Yes |
+| `GET` | `/uploads/{fileName}` | Serve uploaded images | ❌ No |
+| `POST` | `/api/v1/bids` | Place a concurrent-safe bid | ✅ Yes |
+| `GET` | `/api/v1/bids/auction/{auctionId}` | Bid history | ❌ No |
+| `GET` | `/api/v1/wallet` | Wallet balances | ✅ Yes |
+| `POST` | `/api/v1/wallet/topup` | Top up wallet | ✅ Yes |
+| `GET` | `/api/v1/wallet/transactions` | Wallet transaction history | ✅ Yes |
+| `POST` | `/api/v1/wallet/auctions/{id}/deposit` | Hold auction deposit | ✅ Yes |
+| `GET` | `/api/v1/wallet/auctions/{id}/deposit` | Current user's deposit hold | ✅ Yes |
+| `POST` | `/api/v1/wallet/auctions/{id}/settle` | Settle auction | ✅ ADMIN |
+| `WS` | `/ws` | Native STOMP connection (no SockJS) | ❌/✅ Optional |
+
+### WebSocket destinations
+
+| Direction | Destination | Purpose |
+|---|---|---|
+| Subscribe | `/topic/auctions` / `/topic/auctions/{id}` | Live price, status and settlement updates |
+| Subscribe | `/topic/auctions/settled` | Settlement notifications |
+| Subscribe | `/user/{userId}/queue/notifications` | Outbid and settlement notifications |
+| Send | `/app/auctions/{id}/bid` | Quick bid |
+
+### Configuration notes
+
+Existing `application.properties` values are unchanged. New optional keys:
+
+```properties
+app.upload.dir=./uploads
+app.upload.base-url=/uploads
+app.upload.max-size-mb=5
+```
+
+`spring.jpa.hibernate.ddl-auto=validate` and Flyway are enabled; schema changes belong in a new `V2__...` migration, never in `V1`.
 
 ---
 

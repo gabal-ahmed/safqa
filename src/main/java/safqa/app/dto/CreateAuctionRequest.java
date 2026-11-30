@@ -24,7 +24,7 @@ public class CreateAuctionRequest {
     @DecimalMin(value = "1.0", message = "الحد الأدنى للزيادة يجب أن يكون أكبر من صفر")
     private BigDecimal minBidIncrement;
 
-    @NotNull(message = "مبلغ التأمين مطلوب")
+    /** Null is valid and tells AuctionService to apply the configured default percentage. */
     @DecimalMin(value = "0.0", message = "مبلغ التأمين لا يمكن أن يكون سالباً")
     private BigDecimal depositAmount;
 

@@ -47,7 +47,15 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/auctions/active", "/api/v1/auctions/{id:[0-9]+}", "/api/v1/bids/auction/**").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/v1/auctions/active",
+                                "/api/v1/auctions/{id:[0-9]+}",
+                                "/api/v1/bids/auction/**",
+                                "/api/v1/products",
+                                "/api/v1/products/categories",
+                                "/api/v1/products/{id:[0-9]+}",
+                                "/uploads/**"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())

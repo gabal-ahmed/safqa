@@ -42,7 +42,7 @@ public class AuctionSettlementService {
         log.info("Initiating settlement for auction: {} under distributed lock: {}", auctionId, lockKey);
 
         return distributedLockService.executeWithLock(lockKey, () -> {
-            Auction auction = auctionRepository.findById(auctionId)
+            Auction auction = auctionRepository.findByIdWithAssociations(auctionId)
                     .orElseThrow(() -> new ResourceNotFoundException("المزاد غير موجود برقم: " + auctionId));
 
             if (auction.getStatus() == AuctionStatus.COMPLETED) {

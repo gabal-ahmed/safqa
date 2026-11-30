@@ -181,12 +181,15 @@ class AuctionServiceTest {
         Page<Auction> page = new PageImpl<>(List.of(auction));
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(auctionRepository.findByStatus(AuctionStatus.ACTIVE, pageable)).thenReturn(page);
+        when(auctionRepository.findActiveWithAssociations(AuctionStatus.ACTIVE, null, pageable)).thenReturn(page);
+        when(bidRepository.countByAuctionIds(any())).thenReturn(List.of());
+        when(productRepository.findImagesByProductIds(any())).thenReturn(List.of());
 
         Page<AuctionResponse> result = auctionService.getActiveAuctions(pageable);
 
         assertThat(result).hasSize(1);
         assertThat(result.getContent().get(0).getId()).isEqualTo(100L);
+        verify(auctionRepository).findActiveWithAssociations(AuctionStatus.ACTIVE, null, pageable);
     }
 
     @Test
@@ -200,13 +203,18 @@ class AuctionServiceTest {
                 .status(AuctionStatus.ACTIVE)
                 .build();
 
-        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(auction));
+        when(bidRepository.countByAuctionId(100L)).thenReturn(2L);
 
         AuctionResponse response = auctionService.getAuctionDetails(100L);
 
         assertThat(response).isNotNull();
         assertThat(response.getId()).isEqualTo(100L);
         assertThat(response.getProductTitle()).isEqualTo("ساعة يد أثرية");
+        assertThat(response.getProductId()).isEqualTo(10L);
+        assertThat(response.getProductCategory()).isEqualTo("تحف");
+        assertThat(response.getSellerId()).isEqualTo(1L);
+        assertThat(response.getBidCount()).isEqualTo(2L);
     }
 
     @Test
@@ -265,5 +273,55 @@ class AuctionServiceTest {
 
         assertThat(response.getStatus()).isEqualTo(AuctionStatus.CANCELLED);
         verify(walletService, times(1)).releaseLosingDeposits(100L, null);
+    }
+
+    @Test
+    @DisplayName("تصفية المزادات النشطة حسب الفئة تمرر الفئة إلى المستودع")
+    void getActiveAuctions_WithCategory_FiltersByCategory() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Auction auction = Auction.builder()
+                .id(100L)
+                .product(product)
+                .seller(seller)
+                .startingPrice(new BigDecimal("1000"))
+                .currentPrice(new BigDecimal("1000"))
+                .status(AuctionStatus.ACTIVE)
+                .build();
+
+        when(auctionRepository.findActiveWithAssociations(AuctionStatus.ACTIVE, "تحف", pageable))
+                .thenReturn(new PageImpl<>(List.of(auction)));
+        when(bidRepository.countByAuctionIds(any())).thenReturn(List.of());
+        when(productRepository.findImagesByProductIds(any())).thenReturn(List.of());
+
+        Page<AuctionResponse> result = auctionService.getActiveAuctions(pageable, " تحف ");
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getContent().get(0).getProductCategory()).isEqualTo("تحف");
+        verify(auctionRepository).findActiveWithAssociations(AuctionStatus.ACTIVE, "تحف", pageable);
+    }
+
+    @Test
+    @DisplayName("جلب كل المزادات للوحة المسؤول مع تصفية اختيارية بالحالة")
+    void getAllAuctions_WithStatus_ReturnsPagedResponses() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Auction auction = Auction.builder()
+                .id(100L)
+                .product(product)
+                .seller(seller)
+                .startingPrice(new BigDecimal("1000"))
+                .currentPrice(new BigDecimal("1000"))
+                .status(AuctionStatus.COMPLETED)
+                .build();
+
+        when(auctionRepository.findAllWithAssociations(AuctionStatus.COMPLETED, pageable))
+                .thenReturn(new PageImpl<>(List.of(auction)));
+        when(bidRepository.countByAuctionIds(any())).thenReturn(List.of());
+        when(productRepository.findImagesByProductIds(any())).thenReturn(List.of());
+
+        Page<AuctionResponse> result = auctionService.getAllAuctions(pageable, AuctionStatus.COMPLETED);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getContent().get(0).getStatus()).isEqualTo(AuctionStatus.COMPLETED);
+        verify(auctionRepository).findAllWithAssociations(AuctionStatus.COMPLETED, pageable);
     }
 }

@@ -98,7 +98,7 @@ class AuctionSettlementServiceTest {
                 .message("تمت التسوية بنجاح")
                 .build();
 
-        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findByIdWithAssociations(100L)).thenReturn(Optional.of(auction));
         when(bidRepository.findTopByAuctionIdOrderByAmountDesc(100L)).thenReturn(Optional.of(topBid));
         when(walletService.settle(100L)).thenReturn(expectedResponse);
 
@@ -109,8 +109,14 @@ class AuctionSettlementServiceTest {
         assertThat(response.getWinnerId()).isEqualTo(2L);
         assertThat(response.getFinalPrice()).isEqualByComparingTo("1000");
 
+        org.mockito.ArgumentCaptor<AuctionSettlementNotificationDto> notificationCaptor =
+                org.mockito.ArgumentCaptor.forClass(AuctionSettlementNotificationDto.class);
         verify(walletService, times(1)).settle(100L);
-        verify(auctionEventPublisher, times(1)).publishAuctionSettled(any(AuctionSettlementNotificationDto.class));
+        verify(auctionRepository, times(1)).findByIdWithAssociations(100L);
+        verify(bidRepository, times(1)).findTopByAuctionIdOrderByAmountDesc(100L);
+        verify(auctionEventPublisher, times(1)).publishAuctionSettled(notificationCaptor.capture());
+        assertThat(notificationCaptor.getValue().getAuctionTitle()).isEqualTo("جهاز نادر");
+        assertThat(notificationCaptor.getValue().getWinnerName()).isEqualTo("الفائز");
     }
 
     @Test
@@ -124,7 +130,7 @@ class AuctionSettlementServiceTest {
                 .message("تم إغلاق المزاد بدون فائز وفك حجز مبالغ التأمين")
                 .build();
 
-        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findByIdWithAssociations(100L)).thenReturn(Optional.of(auction));
         when(bidRepository.findTopByAuctionIdOrderByAmountDesc(100L)).thenReturn(Optional.empty());
         when(walletService.settle(100L)).thenReturn(expectedResponse);
 
@@ -141,7 +147,7 @@ class AuctionSettlementServiceTest {
     void settleAuction_AlreadyCompleted_Skipped() {
         auction.setStatus(AuctionStatus.COMPLETED);
 
-        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findByIdWithAssociations(100L)).thenReturn(Optional.of(auction));
 
         SettlementResponse response = auctionSettlementService.settleAuction(100L);
 
@@ -155,7 +161,7 @@ class AuctionSettlementServiceTest {
     void settleAuction_Cancelled_Skipped() {
         auction.setStatus(AuctionStatus.CANCELLED);
 
-        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findByIdWithAssociations(100L)).thenReturn(Optional.of(auction));
 
         SettlementResponse response = auctionSettlementService.settleAuction(100L);
 

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -86,12 +88,28 @@ class AuctionControllerTest {
     }
 
     @Test
+    @DisplayName("مبلغ التأمين الاختياري يقبل القيمة فارغة ويستخدم القيمة الافتراضية")
+    void createAuctionRequest_NullDeposit_IsValid() {
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+        CreateAuctionRequest request = CreateAuctionRequest.builder()
+                .productId(10L)
+                .startingPrice(new BigDecimal("1000"))
+                .minBidIncrement(new BigDecimal("50"))
+                .depositAmount(null)
+                .startTime(LocalDateTime.now().plusHours(1))
+                .endTime(LocalDateTime.now().plusDays(1))
+                .build();
+
+        assertThat(validator.validate(request)).isEmpty();
+    }
+
+    @Test
     @DisplayName("استرجاع المزادات النشطة عبر GET /api/v1/auctions/active")
     void getActiveAuctions_Success() {
         Page<AuctionResponse> page = new PageImpl<>(List.of(sampleAuctionResponse));
-        when(auctionService.getActiveAuctions(any(Pageable.class))).thenReturn(page);
+        when(auctionService.getActiveAuctions(any(Pageable.class), eq(null))).thenReturn(page);
 
-        ResponseEntity<Page<AuctionResponse>> response = auctionController.getActiveAuctions(Pageable.unpaged());
+        ResponseEntity<Page<AuctionResponse>> response = auctionController.getActiveAuctions(null, Pageable.unpaged());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -121,5 +139,18 @@ class AuctionControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getStatus()).isEqualTo(AuctionStatus.CANCELLED);
+    }
+
+    @Test
+    @DisplayName("استرجاع كل المزادات للوحة المسؤول عبر GET /api/v1/auctions/all")
+    void getAllAuctions_Success() {
+        Page<AuctionResponse> page = new PageImpl<>(List.of(sampleAuctionResponse));
+        when(auctionService.getAllAuctions(any(Pageable.class), eq(null))).thenReturn(page);
+
+        ResponseEntity<Page<AuctionResponse>> response = auctionController.getAllAuctions(null, Pageable.unpaged());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getContent()).hasSize(1);
     }
 }
