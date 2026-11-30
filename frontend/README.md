@@ -1,110 +1,116 @@
 # Safqa frontend
 
-## ملخص عربي
+This is the Arabic RTL React frontend for Safqa. It talks to the Spring Boot API described in the [root README](../README.md). For architecture, the Arabic demo script, and known limitations, see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), [docs/DEMO.md](../docs/DEMO.md), and [docs/KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md).
 
-واجهة صفقة عربية (RTL) للمزادات: تصفح المزادات، المزايدة المباشرة، المحفظة، إنشاء المنتجات والمزادات، إدارة مزادات البائع، شاشة التسوية للمدير، وتسجيل الدخول/الحساب. للتشغيل استخدم `scripts/dev-up.ps1` وللإيقاف استخدم `scripts/dev-down.ps1`. تعمل الواجهة على `http://localhost:5173` والخلفية على `http://127.0.0.1:8081/api/v1`. الحسابات التجريبية: `bidder@safqa.test` و `bidder2@safqa.test` و `seller@safqa.test` و `admin@safqa.test` وكلمة المرور `Test1234`.
+## What it covers
 
-## What the app is
-
-React + Vite + TypeScript frontend for the Safqa auction backend. It is Arabic-only and RTL. It covers:
-
-- login, registration, logout, and the protected `/account` page
-- browsing active auctions and auction details with searchable category chips and sorting
-- placing bids with live price updates and outbid notifications
-- wallet balance, deposits/holds, top-ups, and transaction history
-- seller product creation with real image upload, auction creation, `/my-auctions`, and cancellation
-- admin auction overview and settlement at `/admin/settle`
-- real seeded WebP artwork in `public/demo/`, served locally without external image hosts
+- login, registration, logout, session expiry, and protected routes
+- browsing active auctions, categories, sorting, and auction detail with image galleries
+- bidding with live price updates and outbid notifications over native STOMP
+- wallet balances, deposit holds, top-ups, and transaction history
+- seller product creation with image upload, auction creation, `/my-auctions`, and cancellation
+- admin auction overview and manual settlement at `/admin/settle`
 
 ## Requirements
 
-- **Docker Desktop** running (for `safqa-postgres` and `safqa-redis`)
-- **Node.js + npm** on `PATH`
-- **JDK 17** at `D:\tools\jdk17` (the backend uses this; the machine's default Java may be older)
-- PowerShell on Windows
+- Node.js and npm (Vite 8)
+- Docker Desktop for the PostgreSQL and Redis containers
+- JDK 17 in `JAVA_HOME` or `SAFQA_JAVA_HOME` if you use the dev scripts
+- PowerShell on Windows for `scripts/dev-up.ps1` and `scripts/dev-down.ps1`
 
 ## Start and stop
 
-Both scripts resolve paths from `$PSScriptRoot`, so they work from any current directory.
-
-Start everything:
+The scripts resolve paths from `$PSScriptRoot`, so they work from any current directory. Run from this `frontend/` directory:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File D:\project\safqa\safqa.app\frontend\scripts\dev-up.ps1
+$env:SAFQA_JAVA_HOME = 'C:\path\to\jdk-17'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev-up.ps1
 ```
 
-Stop the dev server, backend, and containers (Docker Desktop stays running):
+Stop the Vite process, backend, and containers (Docker Desktop stays running):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File D:\project\safqa\safqa.app\frontend\scripts\dev-down.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev-down.ps1
 ```
 
-`dev-up.ps1` starts Docker Desktop if needed, starts the two Safqa containers, starts the backend in a minimized background process detached from the terminal, waits for the API, seeds demo data, then starts Vite in its own window with `npm run dev -- --host`. It skips the backend or frontend if the port is already in use.
+`dev-up.ps1` starts the containers, the Spring API, waits for the API, seeds demo data, then starts Vite with `npm run dev -- --host`. It skips a service if its port is already in use. The `--host` binding is for a local demo only; do not expose it publicly. Logs are written to `.logs/`.
 
-Logs are written to `frontend/.logs/`:
+If you only want the frontend and already have the API running:
 
-- `backend.log`, `backend.err.log`
-- `frontend.log`, `frontend.err.log`
+```bash
+npm install
+npm run dev
+```
 
 ## Configuration
 
-Copy `.env.example` to `.env` if you need to override defaults. The real variable names are:
+Copy `.env.example` to `.env` if you need to override defaults. `.env` is gitignored; `.env.example` is tracked.
 
-- `VITE_API_BASE_URL` — default `http://127.0.0.1:8081/api/v1`
-- `VITE_WS_URL` — optional native WebSocket URL; otherwise derived from the API origin
-
-`.env` is gitignored; `.env.example` is tracked.
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8081/api/v1` | REST API base URL, no trailing slash |
+| `VITE_WS_URL` | derived from API origin + `/ws` | Optional native WebSocket URL; `http(s)` is converted to `ws(s)` |
 
 ## Ports
 
 | Service | Port | Note |
 |---|---:|---|
-| Frontend (Vite) | 5173 | Bound with `--host`, so both `localhost` and `127.0.0.1` work |
-| Backend (Spring) | 8081 | 8080 is used by the `chess-pro` container, so Safqa deliberately uses 8081 |
-| Postgres (`safqa-postgres`) | 65432 | Host port; native Postgres on 5432/5433 is not touched |
-| Redis (`safqa-redis`) | 6379 | Host port used by the backend |
+| Vite frontend | 5173 | Bound with `--host` by `dev-up.ps1` |
+| Spring API | 8081 | Dev port; API base URL is `/api/v1` |
+| PostgreSQL container | 65432 | Host port used by the dev script |
+| Redis container | 6379 | Host port used by the backend |
 
-## Test accounts
+## Demo accounts
 
-Seeded by `scripts/seed.ps1`:
+Seeded by `scripts/seed.ps1`; all passwords are `Test1234`. These are local demo credentials only.
 
-- `bidder@safqa.test` / `Test1234`
-- `bidder2@safqa.test` / `Test1234`
-
-Also seeded: `seller@safqa.test`, `poor@safqa.test`, and `admin@safqa.test` (same password). The admin account is promoted during seeding; registration never accepts a client-supplied role. Auction `#5` has database-only bids without deposit holds; do not use it for bidding or settlement tests.
-
-## npm scripts
-
-Run from `frontend/`:
-
-| Command | What it does |
+| Email | Use |
 |---|---|
-| `npm run dev` | Start Vite on 5173 |
-| `npm run build` | TypeScript check + production build |
-| `npm run lint` | Run oxlint |
-| `npm run preview` | Preview the production build |
+| `bidder@safqa.test` | Primary bidder |
+| `bidder2@safqa.test` | Second bidder for live/outbid checks |
+| `seller@safqa.test` | Products, auctions, `/my-auctions` |
+| `admin@safqa.test` | `/admin/settle` |
+| `poor@safqa.test` | Low-balance edge case |
 
-## Browser / E2E scripts
+Registration always creates `Role.USER`; the admin role is promoted during seeding. Auction `#5` has database-only bids without deposit holds, so do not use it for bidding or settlement tests.
 
-Run from `frontend/` after `dev-up.ps1`. Use `BASE_URL=http://localhost:5173` if the default `127.0.0.1` is not reachable.
+## Checks and browser scripts
 
-| Script | What it checks |
+```bash
+npm run build
+npm run lint
+```
+
+There is no `npm test` script. The browser scripts below require the dev stack and a Chrome/Chromium executable:
+
+```powershell
+$env:SAFQA_CHROME_PATH = 'C:\path\to\chrome.exe'
+node scripts/auth-e2e.mjs
+node scripts/auction-browse-e2e.mjs
+node scripts/bidding-e2e.mjs
+node scripts/settlement-e2e.mjs
+node scripts/seller-e2e.mjs
+node scripts/browser-check.mjs
+node scripts/ws-probe.mjs
+node scripts/step3-visual-check.mjs
+```
+
+| Script | Coverage |
 |---|---|
-| `scripts/seed.ps1` | Registers demo users, tops up wallets, and applies `seed-data.sql` |
-| `scripts/auth-e2e.mjs` | Register, login, user menu logout, protected-route redirect, session state |
-| `scripts/auction-browse-e2e.mjs` | Home listing, auction detail, live bid count, missing-auction 404, RTL DOM |
-| `scripts/bidding-e2e.mjs` | Guest prompt, bid flow, live price, outbid toast, validation, insufficient balance/top-up, anti-sniping, WebSocket auth header |
-| `scripts/settlement-e2e.mjs` | Natural scheduler settlement, winner banner, self-refresh, wallet balances/transactions, matching WebSocket settlement frames |
-| `scripts/seller-e2e.mjs` | Seller login, image upload, product/auction creation, `/my-auctions`, cancellation, and admin `/admin/settle` |
-| `scripts/browser-check.mjs` | Basic DOM/console/request check for `/`, `/login`, `/register` |
-| `scripts/ws-probe.mjs` | Low-level STOMP CONNECT/subscription frame probe |
-| `scripts/step3-visual-check.mjs` | Responsive screenshots at 390/768/1280, geometry, token colors, contrast ratios, and auth error presentation |
+| `scripts/seed.ps1` | Register users, top up wallets, apply `seed-data.sql` |
+| `scripts/auth-e2e.mjs` | Register, login, logout, protected-route redirect, session state |
+| `scripts/auction-browse-e2e.mjs` | Listing, detail, bid count, 404, RTL DOM |
+| `scripts/bidding-e2e.mjs` | Bid flow, live price, outbid toast, validation, top-up, anti-sniping, WS auth |
+| `scripts/settlement-e2e.mjs` | Scheduler settlement, winner banner, wallet balances, settlement frames |
+| `scripts/seller-e2e.mjs` | Upload, product/auction creation, cancellation, admin overview |
+| `scripts/browser-check.mjs` | Basic DOM/console/request smoke check |
+| `scripts/ws-probe.mjs` | Low-level STOMP CONNECT/subscription probe |
+| `scripts/step3-visual-check.mjs` | Responsive layout, geometry, colours, contrast, auth errors |
 
-Screenshots and report JSON are written to `frontend/screenshots/` and are gitignored.
+Browser screenshots and JSON reports are written to `screenshots/` and are gitignored. The README screenshots committed to this repository live in [`../docs/screenshots/`](../docs/screenshots/).
 
 ## Notes
 
-- Live updates use native STOMP over `/ws`; the frontend does not use SockJS-only transport.
-- Uploaded product images are written to the gitignored backend `uploads/` directory and are served from `/uploads`; seeded demo artwork lives in tracked `public/demo/`.
-- `dev-up.ps1` prints the seller and admin account credentials along with the seller/admin routes.
-- Auction `#5` is intentionally left out of bidding/settlement checks because its bids have no matching deposit holds.
+- Live updates use native STOMP over `/ws`; the backend also registers a SockJS fallback endpoint.
+- Uploaded images are written to the gitignored backend `uploads/` directory and served from `/uploads`. Seeded demo artwork lives in tracked `public/demo/`.
+- Image uploads accept JPEG, PNG, and WebP only, with a 5 MB file limit and 6 MB request limit.
