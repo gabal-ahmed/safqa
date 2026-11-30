@@ -1,0 +1,16 @@
+export type Role = 'USER' | 'SELLER' | 'ADMIN'
+export type AuctionStatus =
+  | 'SCHEDULED'
+  | 'ACTIVE'
+  | 'ENDED'
+  | 'PENDING_PAYMENT'
+  | 'COMPLETED'
+  | 'CANCELLED'
+export type HoldStatus = 'HELD' | 'RELEASED' | 'APPLIED' | 'FORFEITED'
+export type TransactionType =
+  | 'TOPUP'
+  | 'HOLD'
+  | 'UNHOLD'
+  | 'SETTLEMENT'
+  | 'COMMISSION'
+  | 'PAYOUT'
