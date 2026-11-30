@@ -2,7 +2,8 @@ import puppeteer from 'puppeteer-core'
 
 const API = 'http://127.0.0.1:8081/api/v1'
 const BASE = 'http://127.0.0.1:5173'
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const CHROME = process.env.SAFQA_CHROME_PATH
+if (!CHROME) throw new Error('Set SAFQA_CHROME_PATH to a Chrome/Chromium executable.')
 
 const login = await fetch(`${API}/auth/login`, {
   method: 'POST',

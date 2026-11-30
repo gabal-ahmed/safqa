@@ -1,7 +1,10 @@
 $ErrorActionPreference = 'Stop'
 
-# The only machine-specific path in this script.
-$javaHome = 'D:\tools\jdk17'
+# Configure the JDK with SAFQA_JAVA_HOME or JAVA_HOME before running this script.
+$javaHome = if ($env:SAFQA_JAVA_HOME) { $env:SAFQA_JAVA_HOME } elseif ($env:JAVA_HOME) { $env:JAVA_HOME } else { '' }
+if (-not $javaHome -or -not (Test-Path -LiteralPath $javaHome)) {
+  throw 'Set SAFQA_JAVA_HOME (or JAVA_HOME) to a JDK 17 installation before running dev-up.ps1.'
+}
 
 $scriptsRoot = $PSScriptRoot
 $frontendRoot = Split-Path -Parent $scriptsRoot

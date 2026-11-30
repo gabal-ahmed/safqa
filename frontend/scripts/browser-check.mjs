@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173'
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const CHROME = process.env.SAFQA_CHROME_PATH
+if (!CHROME) throw new Error('Set SAFQA_CHROME_PATH to a Chrome/Chromium executable.')
 const PATHS = ['/', '/login', '/register']
 
 mkdirSync('screenshots', { recursive: true })

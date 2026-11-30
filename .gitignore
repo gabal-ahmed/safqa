@@ -34,3 +34,17 @@ build/
 
 ### Local uploaded product images ###
 uploads/
+
+### Local environment and generated frontend output ###
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+dist-ssr/
+*.log
+frontend/screenshots/
+frontend/.logs/
+frontend/reports/
+frontend/test-results/
+frontend/*-report.json

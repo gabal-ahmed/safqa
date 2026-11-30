@@ -3,7 +3,8 @@ import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173'
 const API = process.env.API_BASE ?? 'http://127.0.0.1:8081/api/v1'
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const CHROME = process.env.SAFQA_CHROME_PATH
+if (!CHROME) throw new Error('Set SAFQA_CHROME_PATH to a Chrome/Chromium executable.')
 const WIDTHS = [390, 768, 1280]
 
 mkdirSync('screenshots', { recursive: true })
