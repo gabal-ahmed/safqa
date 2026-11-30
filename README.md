@@ -145,7 +145,7 @@ stateDiagram-v2
 ### 1. Clone
 
 ```powershell
-git clone <repository-url> safqa
+git clone https://github.com/gabal-ahmed/safqa.git safqa
 cd safqa
 ```
 
@@ -350,6 +350,12 @@ No Swagger UI or Actuator management endpoints are configured in this repository
 This project is a university prototype. It is **NOT production-ready**. The JWT secret and DB password committed in `src/main/resources/application.properties` are development values and must be treated as compromised; do not deploy this code as-is. Concurrency and settlement have known races, realtime notifications have a principal mismatch, and there is no production deployment path.
 
 Read the full prioritised list, including what was test-verified versus static-only, in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+
+## Credits
+
+The Spring Boot backend foundation — auctions, bids, wallet, settlement, WebSocket engine, Redis/Redisson locking and the original Flyway schema — comes from the original project [tttyou510-netizen/safqa.app](https://github.com/tttyou510-netizen/safqa.app) by its author (`islam_ramadan` / `Islam_Ramdan.` in the commit history). The React frontend, seller and admin flows, image upload support, demo data, scripts, tests added in this fork, and the documentation were added by gabal-ahmed as a university project.
+
+This MIT license applies to the additions made in this repository; original backend authorship belongs to its author.
 
 ## For students continuing the project
 
