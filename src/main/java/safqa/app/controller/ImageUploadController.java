@@ -14,20 +14,18 @@ import safqa.app.dto.ImageUploadResponse;
 import safqa.app.security.CustomUserDetails;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/images")
 public class ImageUploadController {
-
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final Path uploadDir;
     private final String baseUrl;
@@ -60,7 +58,7 @@ public class ImageUploadController {
             throw new IllegalArgumentException("يُسمح برفع الصور فقط");
         }
 
-        String extension = resolveExtension(file.getOriginalFilename(), contentType);
+        String extension = resolveVerifiedExtension(file);
         String fileName = UUID.randomUUID() + extension;
         Path target = uploadDir.resolve(fileName).normalize();
 
@@ -79,19 +77,32 @@ public class ImageUploadController {
                 .build());
     }
 
-    private String resolveExtension(String originalFilename, String contentType) {
-        String name = originalFilename == null ? "" : Paths.get(originalFilename).getFileName().toString();
-        int dot = name.lastIndexOf('.');
-        String extension = dot >= 0 ? name.substring(dot).toLowerCase(Locale.ROOT) : "";
-        if (ALLOWED_EXTENSIONS.contains(extension)) {
-            return extension;
+    private String resolveVerifiedExtension(MultipartFile file) {
+        byte[] signature;
+        try (InputStream input = file.getInputStream()) {
+            signature = input.readNBytes(12);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("تعذر قراءة الصورة، يرجى المحاولة مجدداً");
         }
-        return switch (contentType.toLowerCase(Locale.ROOT)) {
-            case "image/jpeg" -> ".jpg";
-            case "image/png" -> ".png";
-            case "image/webp" -> ".webp";
-            case "image/gif" -> ".gif";
-            default -> throw new IllegalArgumentException("صيغة الصورة غير مدعومة");
-        };
+
+        if (matches(signature, 0, new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})) {
+            return ".jpg";
+        }
+        if (matches(signature, 0, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A})) {
+            return ".png";
+        }
+        if (matches(signature, 0, new byte[]{'R', 'I', 'F', 'F'})
+                && matches(signature, 8, new byte[]{'W', 'E', 'B', 'P'})) {
+            return ".webp";
+        }
+        throw new IllegalArgumentException("يُسمح برفع صور JPEG أو PNG أو WebP فقط");
+    }
+
+    private boolean matches(byte[] actual, int offset, byte[] expected) {
+        if (actual.length < offset + expected.length) return false;
+        for (int i = 0; i < expected.length; i++) {
+            if (actual[offset + i] != expected[i]) return false;
+        }
+        return true;
     }
 }

@@ -19,8 +19,10 @@ class ImageUploadControllerTest {
         Path dir = Files.createTempDirectory("safqa-upload-test");
         ImageUploadController controller = new ImageUploadController(dir.toString(), "/uploads/", 1);
 
+        byte[] pngSignature = new byte[]{
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
         MockMultipartFile file = new MockMultipartFile(
-                "file", "camera.png", "image/png", new byte[]{1, 2, 3, 4});
+                "file", "camera.png", "image/png", pngSignature);
 
         var response = controller.upload(file, null);
 
@@ -28,7 +30,7 @@ class ImageUploadControllerTest {
         ImageUploadResponse body = response.getBody();
         assertThat(body).isNotNull();
         assertThat(body.getUrl()).startsWith("/uploads/").endsWith(".png");
-        assertThat(body.getSize()).isEqualTo(4);
+        assertThat(body.getSize()).isEqualTo(12);
         assertThat(Files.exists(dir.resolve(body.getFileName()))).isTrue();
     }
 
@@ -43,6 +45,19 @@ class ImageUploadControllerTest {
         assertThatThrownBy(() -> controller.upload(file, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("الصور فقط");
+    }
+
+    @Test
+    @DisplayName("رفض ملف ينتحل صيغة JPEG بدون توقيع صورة حقيقي")
+    void upload_SpoofedJpeg_Throws() throws Exception {
+        Path dir = Files.createTempDirectory("safqa-upload-test");
+        ImageUploadController controller = new ImageUploadController(dir.toString(), "/uploads", 1);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "fake.jpg", "image/jpeg", "not a real jpeg".getBytes());
+
+        assertThatThrownBy(() -> controller.upload(file, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("JPEG أو PNG أو WebP");
     }
 
     @Test

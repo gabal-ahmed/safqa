@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import safqa.app.dto.ErrorResponse;
 
 import java.time.LocalDateTime;
@@ -56,6 +57,12 @@ public class GlobalExceptionHandler  {
                 .message("بيانات الدخول غير صحيحة (اسم المستخدم أو كلمة المرور)")
                 .build();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex) {
+        log.warn("Uploaded file exceeded the multipart limit: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, "حجم الصورة يتجاوز الحد المسموح (5 ميجابايت).");
     }
 
     @ExceptionHandler(Exception.class)
