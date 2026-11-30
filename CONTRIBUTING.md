@@ -4,7 +4,7 @@ Thanks for continuing this university project. Keep changes small and demo-focus
 
 ## Setup
 
-1. Read [README.md](README.md) for prerequisites and the one-command dev environment.
+1. Read [Getting started from zero](README.md#getting-started-from-zero) for prerequisites and the full local setup.
 2. Set JDK 17 in `JAVA_HOME` (or `SAFQA_JAVA_HOME`) and keep Docker Desktop running.
 3. From the repository root run `powershell -NoProfile -ExecutionPolicy Bypass -File .\frontend\scripts\dev-up.ps1`.
 4. Open `http://localhost:5173` and use the demo accounts listed in the README. Do not add real credentials.
