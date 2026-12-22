@@ -10,6 +10,7 @@ public final class ProductCategories {
             "Photography",
             "Home & Decor",
             "Watches",
+            "Real Estate",
             "Test",
             "Other"
     );

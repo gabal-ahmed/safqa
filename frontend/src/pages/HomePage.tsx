@@ -11,9 +11,16 @@ import { useActiveAuctionEvents } from '../hooks/useActiveAuctionEvents'
 import { categoryLabel } from '../lib/categories'
 import { formatCount } from '../lib/format'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20
 const gridClass =
-  'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-[22px] lg:grid-cols-3 xl:grid-cols-4'
+  'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+
+function dynamicGridClass(count: number): string {
+  if (count === 1) return 'mx-auto grid max-w-xl grid-cols-1 gap-5'
+  if (count === 2) return 'grid grid-cols-1 gap-6 sm:grid-cols-2'
+  if (count === 3) return 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+  return gridClass
+}
 
 export function HomePage() {
   const [page, setPage] = useState(0)
@@ -43,41 +50,14 @@ export function HomePage() {
   }
 
   return (
-    <section>
-      <div className="mb-5 sm:mb-8">
-        <h1 className="text-h1 font-bold text-text">المزادات الجارية</h1>
-        <p className="mt-1 text-small text-text-muted">زايد على أفضل المنتجات لحظة بلحظة</p>
-      </div>
+    <section className="w-full">
+      <div className="mb-5 flex flex-col gap-4 border-b border-border/60 pb-5 sm:mb-7 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-h1 font-bold text-text">المزادات الجارية</h1>
+          <p className="mt-1 text-small text-text-muted">زايد على أفضل المنتجات لحظة بلحظة</p>
+        </div>
 
-      <div
-        className="no-scrollbar mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-        aria-label="تصفية المزادات حسب الفئة"
-      >
-        <Button
-          size="sm"
-          variant={category === null ? 'primary' : 'secondary'}
-          aria-pressed={category === null}
-          onClick={() => selectCategory(null)}
-          className="shrink-0"
-        >
-          الكل
-        </Button>
-        {(categoriesQuery.data ?? []).map((item) => (
-          <Button
-            key={item}
-            size="sm"
-            variant={category === item ? 'primary' : 'secondary'}
-            aria-pressed={category === item}
-            onClick={() => selectCategory(item)}
-            className="shrink-0"
-          >
-            {categoryLabel(item)}
-          </Button>
-        ))}
-      </div>
-
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full sm:max-w-[340px]">
+        <div className="relative w-full lg:max-w-[420px]">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-muted"
@@ -94,11 +74,40 @@ export function HomePage() {
             className="ps-10"
           />
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          aria-label="تصفية المزادات حسب الفئة"
+        >
+          <Button
+            size="sm"
+            variant={category === null ? 'primary' : 'secondary'}
+            aria-pressed={category === null}
+            onClick={() => selectCategory(null)}
+            className="shrink-0"
+          >
+            الكل
+          </Button>
+          {(categoriesQuery.data ?? []).map((item) => (
+            <Button
+              key={item}
+              size="sm"
+              variant={category === item ? 'primary' : 'secondary'}
+              aria-pressed={category === item}
+              onClick={() => selectCategory(item)}
+              className="shrink-0"
+            >
+              {categoryLabel(item)}
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
           {data && (
             <p className="text-small text-text-muted">
-              <bdi className="tabular">{formatCount(data.totalElements)}</bdi> مزاد متاح
+              <bdi className="tabular font-semibold text-text">{formatCount(data.totalElements)}</bdi> مزاد متاح
               {category && ` في ${categoryLabel(category)}`}
             </p>
           )}
@@ -158,7 +167,7 @@ export function HomePage() {
           }
         />
       ) : (
-        <div className={gridClass}>
+        <div className={dynamicGridClass(visibleAuctions.length)}>
           {visibleAuctions.map((auction) => (
             <AuctionCard key={auction.id} auction={auction} />
           ))}
