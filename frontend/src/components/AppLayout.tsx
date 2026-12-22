@@ -105,8 +105,8 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="sticky top-0 z-40 h-16 border-b border-border bg-bg/90 backdrop-blur">
-        <div className="page-shell flex h-16 items-center gap-3 lg:gap-4">
-          <Link to="/" onClick={closeMenus} className="flex items-center gap-2.5">
+        <div className="page-shell flex h-16 items-center justify-between gap-4 lg:gap-6">
+          <Link to="/" onClick={closeMenus} className="flex shrink-0 items-center gap-2.5">
             <img
               src="/safqaM.jpeg"
               alt="صفقة"
@@ -116,7 +116,7 @@ export function AppLayout() {
           </Link>
 
           <nav
-            className="hidden items-center gap-3 md:flex lg:gap-5"
+            className="hidden items-center justify-evenly gap-3 md:flex md:flex-1 lg:gap-6"
             aria-label="التنقل الرئيسي"
             onClick={closeMenus}
           >
@@ -160,7 +160,7 @@ export function AppLayout() {
             )}
           </nav>
 
-          <span className="flex-1" />
+          <div className="flex shrink-0 items-center gap-3 lg:gap-4">
           {isAuthenticated && (
             <div className="md:hidden">
               <WalletBalanceLink active={walletActive} compact />
@@ -265,6 +265,7 @@ export function AppLayout() {
               <Menu aria-hidden="true" size={20} strokeWidth={1.75} />
             )}
           </button>
+          </div>
         </div>
 
         {mobileOpen && (

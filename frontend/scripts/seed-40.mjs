@@ -144,18 +144,28 @@ async function main() {
   await ensureBalance(bidder1Token, 'bidder1', 50_000_000)
   await ensureBalance(bidder2Token, 'bidder2', 50_000_000)
 
-  const existing = await req('/auctions/active?page=0&size=200')
-  const existingTitles = new Set((existing.content || []).map((a) => a.productTitle))
+  const existingActive = await req('/auctions/active?page=0&size=200')
+  const existingMy = await req('/auctions/my?page=0&size=200', { token: sellerToken })
+  const existingMap = new Map()
+  for (const a of [...(existingActive.content || []), ...(existingMy.content || [])]) {
+    existingMap.set(a.productTitle, a)
+  }
 
   const now = new Date()
-  const start = new Date(now.getTime() - 60 * 60 * 1000) // started 1 hour ago
+  // Backend validation requires startTime in the future; scheduler activates every 5s.
+  const start = new Date(now.getTime() + 45 * 1000)
   const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000) // 1 month from now
 
   let created = 0
   let skipped = 0
+  const pendingBids = []
 
   for (const item of ITEMS) {
-    if (existingTitles.has(item.title)) {
+    const existingAuction = existingMap.get(item.title)
+    if (existingAuction) {
+      if (item.bids > 0 && (existingAuction.bidCount ?? 0) === 0) {
+        pendingBids.push({ auction: existingAuction, item })
+      }
       skipped++
       continue
     }
@@ -186,7 +196,24 @@ async function main() {
       },
     })
 
-    // Place real bids with real deposit holds alternating between bidder1 and bidder2
+    if (item.bids > 0) {
+      pendingBids.push({ auction, item })
+    }
+
+    created++
+    console.log(`[${created}/${ITEMS.length}] Created: ${item.title} (${category})`)
+  }
+
+  // Wait until startTime has passed + scheduler has activated the auctions
+  const waitMs = Math.max(0, start.getTime() - Date.now()) + 8000
+  if (pendingBids.length > 0 && waitMs > 0) {
+    console.log(`\nWaiting ${Math.ceil(waitMs / 1000)}s for scheduler to activate auctions ...`)
+    await new Promise((r) => setTimeout(r, waitMs))
+  }
+
+  // Place real bids with real deposit holds alternating between bidder1 and bidder2
+  let bidsPlaced = 0
+  for (const { auction, item } of pendingBids) {
     let price = item.start
     for (let i = 0; i < item.bids; i++) {
       const token = i % 2 === 0 ? bidder1Token : bidder2Token
@@ -197,13 +224,12 @@ async function main() {
         body: { auctionId: auction.id, amount },
       })
       price = amount
+      bidsPlaced++
     }
-
-    created++
-    console.log(`[${created}] ${item.title} (${category}) — bids=${item.bids}, current=${price}`)
+    console.log(`  Bids placed on #${auction.id} ${item.title} — bids=${item.bids}, current=${price}`)
   }
 
-  console.log(`\nDone! Created: ${created}, Skipped (already existed): ${skipped}. End date: ${toLocalIso(end)}`)
+  console.log(`\nDone! Created: ${created}, Skipped: ${skipped}, Bids placed: ${bidsPlaced}. End date: ${toLocalIso(end)}`)
 }
 
 main().catch((err) => {
