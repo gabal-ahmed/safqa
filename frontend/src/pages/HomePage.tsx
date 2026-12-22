@@ -76,9 +76,9 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-6 flex flex-col gap-3">
         <div
-          className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="no-scrollbar flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-2.5 sm:overflow-visible sm:pb-0 lg:flex lg:flex-wrap lg:justify-between"
           aria-label="تصفية المزادات حسب الفئة"
         >
           <Button
@@ -86,7 +86,7 @@ export function HomePage() {
             variant={category === null ? 'primary' : 'secondary'}
             aria-pressed={category === null}
             onClick={() => selectCategory(null)}
-            className="shrink-0"
+            className="shrink-0 justify-center lg:flex-1"
           >
             الكل
           </Button>
@@ -97,14 +97,14 @@ export function HomePage() {
               variant={category === item ? 'primary' : 'secondary'}
               aria-pressed={category === item}
               onClick={() => selectCategory(item)}
-              className="shrink-0"
+              className="shrink-0 justify-center whitespace-nowrap lg:flex-1"
             >
               {categoryLabel(item)}
             </Button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {data && (
             <p className="text-small text-text-muted">
               <bdi className="tabular font-semibold text-text">{formatCount(data.totalElements)}</bdi> مزاد متاح

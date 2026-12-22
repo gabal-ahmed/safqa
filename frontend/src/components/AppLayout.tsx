@@ -331,10 +331,48 @@ export function AppLayout() {
         )}
       </header>
 
-      <main className={isAuthPage ? 'auth-glow min-h-[calc(100vh-64px)]' : 'min-h-[calc(100vh-64px)]'}>
-        <div className="page-shell py-4 pb-24 sm:py-8 md:pb-8">
+      <main className={isAuthPage ? 'auth-glow flex min-h-[calc(100vh-64px)] flex-col' : 'flex min-h-[calc(100vh-64px)] flex-col'}>
+        <div className="page-shell flex-1 py-4 pb-8 sm:py-8">
           <Outlet />
         </div>
+
+        <footer className="mt-auto border-t border-border bg-surface/60 pb-20 md:pb-0">
+          <div className="page-shell flex flex-col items-center gap-4 py-6 text-center md:flex-row md:justify-between md:text-start">
+            <div className="flex flex-col items-center gap-1 md:items-start">
+              <div className="flex items-center gap-2">
+                <img
+                  src="/safqaM.jpeg"
+                  alt="صفقة"
+                  className="h-7 w-auto rounded object-contain"
+                />
+                <span className="text-[18px] font-extrabold text-accent">منصة صفقة (Safqa)</span>
+              </div>
+              <p className="text-caption text-text-muted">
+                منصة المزادات التفاعلية اللحظية &bull; جميع الحقوق محفوظة &copy; {new Date().getFullYear()}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 md:items-end">
+              <p className="text-caption font-semibold text-text-muted">فريق التطوير</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
+                {[
+                  'إسلام أحمد رمضان',
+                  'أحمد جبل',
+                  'محمد هيثم',
+                  'عبد الفتاح',
+                  'باهر',
+                ].map((name) => (
+                  <span
+                    key={name}
+                    className="rounded-chip border border-border-strong bg-surface-2 px-3 py-1 text-caption font-medium text-text"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </footer>
       </main>
 
       <nav
