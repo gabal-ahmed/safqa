@@ -1,6 +1,7 @@
 package safqa.app.controller;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import safqa.app.cluster.UploadedImageController;
 import safqa.app.dto.ImageUploadResponse;
 import safqa.app.security.CustomUserDetails;
 
@@ -30,6 +32,10 @@ public class ImageUploadController {
     private final Path uploadDir;
     private final String baseUrl;
     private final long maxBytes;
+
+    /** Set only when app.cluster.mode=postgres; images then go to the database instead of the disk. */
+    @Autowired(required = false)
+    private UploadedImageController databaseImages;
 
     public ImageUploadController(
             @Value("${app.upload.dir:./uploads}") String uploadDir,
@@ -63,8 +69,12 @@ public class ImageUploadController {
         Path target = uploadDir.resolve(fileName).normalize();
 
         try {
-            Files.createDirectories(uploadDir);
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            if (databaseImages != null) {
+                databaseImages.save(fileName, file.getBytes());
+            } else {
+                Files.createDirectories(uploadDir);
+                Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException exception) {
             log.error("Failed to store uploaded image for user {}", userDetails == null ? null : userDetails.getUser().getId(), exception);
             throw new IllegalStateException("تعذر حفظ الصورة، يرجى المحاولة لاحقاً");

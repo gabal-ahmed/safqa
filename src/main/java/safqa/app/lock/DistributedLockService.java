@@ -5,6 +5,7 @@ import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import safqa.app.cluster.PostgresLock;
 import safqa.app.exception.LockAcquisitionException;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,6 +19,10 @@ public class DistributedLockService {
 
     private final RedissonClient redissonClient;
     private final ConcurrentHashMap<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
+
+    /** Set only when app.cluster.mode=postgres. */
+    @Autowired(required = false)
+    private PostgresLock postgresLock;
 
     private static final long DEFAULT_WAIT_TIME = 5;   // أقصى وقت انتظار للحصول على القفل (ثوانٍ)
     private static final long DEFAULT_LEASE_TIME = 10; // مدة صلاحية القفل التلقائية لتفادي التعليق (ثوانٍ)
@@ -36,7 +41,9 @@ public class DistributedLockService {
     }
 
     public <T> T executeWithLock(String lockKey, long waitTimeSeconds, long leaseTimeSeconds, Supplier<T> task) {
-        if (redissonClient != null) {
+        if (postgresLock != null) {
+            return postgresLock.execute(lockKey, waitTimeSeconds, task);
+        } else if (redissonClient != null) {
             return executeWithRedisson(lockKey, waitTimeSeconds, leaseTimeSeconds, task);
         } else {
             return executeWithLocalLock(lockKey, waitTimeSeconds, task);
