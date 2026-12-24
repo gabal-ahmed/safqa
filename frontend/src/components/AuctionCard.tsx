@@ -1,39 +1,46 @@
-import { Clock3 } from 'lucide-react'
+import { Clock3, Gavel } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { AuctionResponse } from '../api/types/auction'
 import { useNow } from '../hooks/useNow'
+import { auctionStatusLabels } from '../lib/auction'
 import { categoryLabel } from '../lib/categories'
+import { compactRemaining } from '../lib/countdown'
 import { formatCount, formatMoney } from '../lib/format'
-import { AuctionStatusBadge, Button, Card, PriceFlash, ProductImage } from './ui'
+import { AuctionStatusBadge, Card, PriceFlash, ProductImage } from './ui'
 
-const twoDigitFormatter = new Intl.NumberFormat('ar-EG', {
-  minimumIntegerDigits: 2,
-  useGrouping: false,
-})
+function TimeChip({ auction }: { auction: AuctionResponse }) {
+  const now = useNow()
+  const scheduled = auction.status === 'SCHEDULED'
+  if (!scheduled && auction.status !== 'ACTIVE') return null
+
+  const { label, seconds } = compactRemaining(scheduled ? auction.startTime : auction.endTime, now)
+  const urgent = !scheduled && seconds < 3_600
+
+  return (
+    <span
+      className={`absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-chip px-3 py-1 text-[13px] font-medium ${
+        urgent ? 'bg-urgent text-white' : 'bg-navy text-white'
+      }`}
+    >
+      <Clock3 aria-hidden="true" size={14} strokeWidth={2} />
+      {scheduled ? 'يبدأ خلال' : 'متبقي'} <bdi className="tabular">{label}</bdi>
+    </span>
+  )
+}
 
 export function AuctionCard({ auction }: { auction: AuctionResponse }) {
-  const now = useNow()
-  const endTime = Date.parse(auction.endTime)
-  const remainingSeconds = Number.isNaN(endTime)
-    ? 0
-    : Math.max(0, Math.floor((endTime - now) / 1000))
-  const hours = Math.floor(remainingSeconds / 3_600)
-  const minutes = Math.floor((remainingSeconds % 3_600) / 60)
-  const seconds = remainingSeconds % 60
-  const remainingLabel = Number.isNaN(endTime)
-    ? '—'
-    : `${twoDigitFormatter.format(hours)}:${twoDigitFormatter.format(minutes)}:${twoDigitFormatter.format(seconds)}`
-  const urgent = remainingSeconds < 3_600
+  const active = auction.status === 'ACTIVE'
+  const hasBids = auction.bidCount > 0
 
   return (
     <Link
       to={`/auctions/${auction.id}`}
       data-testid="auction-card"
       data-auction-id={auction.id}
-      className="block h-full rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+      className="group block h-full rounded-card"
     >
-      <Card interactive padded={false} className="h-full overflow-hidden">
-        <div className="relative">
+      <Card interactive padded={false} className="flex h-full flex-col overflow-hidden">
+        <div className="relative border-b border-border">
           <ProductImage
             src={auction.images?.[0]}
             alt={auction.productTitle}
@@ -41,46 +48,43 @@ export function AuctionCard({ auction }: { auction: AuctionResponse }) {
             framed={false}
             radius="none"
           />
-          <span
-            className={`absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-chip border border-border-strong bg-bg/80 px-2.5 py-1 text-caption backdrop-blur-sm ${urgent ? 'text-urgent' : 'text-text'}`}
-          >
-            <Clock3 aria-hidden="true" size={14} strokeWidth={1.75} />
-            <bdi className="tabular">متبقي {remainingLabel}</bdi>
-          </span>
+          <TimeChip auction={auction} />
+          {active ? (
+            <span className="sr-only">{auctionStatusLabels.ACTIVE}</span>
+          ) : (
+            <span className="absolute end-3 top-3 rounded-chip bg-surface">
+              <AuctionStatusBadge status={auction.status} />
+            </span>
+          )}
         </div>
 
-        <div className="p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <AuctionStatusBadge status={auction.status} />
-            <span className="text-caption text-text-muted">{categoryLabel(auction.productCategory)}</span>
-          </div>
-
-          <h2 className="mt-3 line-clamp-2 text-[17px] font-bold leading-[1.5] text-text">
-            {auction.productTitle}
+        <div className="flex flex-1 flex-col p-4">
+          <p className="truncate text-[13px] text-text-muted">
+            {categoryLabel(auction.productCategory)} · <bdi>{auction.sellerName}</bdi>
+          </p>
+          <h2 className="mt-1 line-clamp-2 text-[16px] font-semibold leading-[1.6] text-text">
+            <bdi dir="rtl">{auction.productTitle}</bdi>
           </h2>
 
-          <p className="mt-1 truncate text-caption text-text-muted">
-            البائع: <bdi className="text-text">{auction.sellerName}</bdi>
-          </p>
-
-          <div className="mt-4 flex items-end justify-between gap-3 border-t border-border pt-4">
+          <div className="mt-auto flex items-end justify-between gap-3 pt-4">
             <div className="min-w-0">
-              <p className="text-caption text-text-muted">السعر الحالي</p>
-              <p className="mt-0.5 text-[22px] font-extrabold leading-tight" data-testid="card-current-price">
-                <PriceFlash value={auction.currentPrice}>{formatMoney(auction.currentPrice)}</PriceFlash>
-              </p>
-              <p className="mt-0.5 text-caption text-text-muted">
-                الحد الأدنى: <bdi className="tabular text-text">{formatMoney(auction.minNextBid)}</bdi>
+              <p className="text-[13px] text-text-muted">{hasBids ? 'أعلى مزايدة' : 'يبدأ من'}</p>
+              <p className="text-[20px] leading-tight" data-testid="card-current-price">
+                <PriceFlash value={auction.currentPrice} className="!px-0">
+                  {formatMoney(auction.currentPrice ?? auction.startingPrice)}
+                </PriceFlash>
               </p>
             </div>
-            <Button as="span" className="shrink-0">
-              {auction.status === 'ACTIVE' ? 'زايد الآن' : 'عرض التفاصيل'}
-            </Button>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-chip px-2.5 py-1 text-[13px] font-medium ${
+                hasBids ? 'bg-gold-soft text-gold-ink' : 'bg-surface-2 text-text-muted'
+              }`}
+            >
+              <Gavel aria-hidden="true" size={14} strokeWidth={2} />
+              <bdi className="tabular">{formatCount(auction.bidCount)}</bdi>
+              <span className="sr-only">مزايدة</span>
+            </span>
           </div>
-
-          <p className="mt-3 text-caption text-text-muted">
-            <bdi className="tabular">{formatCount(auction.bidCount)}</bdi> مزايدة
-          </p>
         </div>
       </Card>
     </Link>

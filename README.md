@@ -43,7 +43,7 @@ Safqa is a demo-scale auction application with a React (RTL, Arabic-only) fronte
 - anti-sniping: a bid in the final 10 seconds extends the auction by 60 seconds
 - scheduled settlement that consumes the winner’s deposit, charges the remainder, pays the seller, and records a 3% commission
 - product creation with JPEG/PNG/WebP image uploads (5 MB file limit, 6 MB request limit)
-- seller screens (`/auctions/new`, `/my-auctions`) and an admin settlement screen (`/admin/settle`)
+- seller screens (`/auctions/new`, `/my-auctions`) and an admin area: dashboard (`/admin`), auctions and settlement (`/admin/settle`), users (`/admin/users`)
 
 This is a university prototype, not a production service. See [Known limitations](#known-limitations-and-honesty-note) and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) before changing deployment, security, or concurrency behaviour.
 
@@ -72,6 +72,10 @@ All screenshots were captured from the seeded local demo with demo accounts only
     <td><img src="docs/screenshots/09-home-mobile.png" alt="Mobile home" width="180"><br><sub>09 — Mobile home</sub></td>
     <td><img src="docs/screenshots/10-auction-detail-mobile.png" alt="Mobile auction detail" width="180"><br><sub>10 — Mobile auction detail</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/11-admin-dashboard.png" alt="Admin dashboard" width="360"><br><sub>11 — Admin dashboard</sub></td>
+    <td><img src="docs/screenshots/12-admin-users.png" alt="Admin users" width="360"><br><sub>12 — Admin users</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -91,6 +95,8 @@ All screenshots were captured from the seeded local demo with demo accounts only
 
 ### For admins
 
+- see sales, commission, active auctions, users, held deposits and daily charts in `/admin`
+- search users with their balances and activity in `/admin/users`
 - read all auctions with a status filter in `/admin/settle`
 - manually settle an already-ended auction (the endpoint has no end-time guard; see known issues)
 
@@ -221,6 +227,18 @@ The line that tells you it succeeded is:
 
 On the first run the Maven Wrapper downloads Maven 3.10.0 and all backend dependencies, so allow several minutes. Later starts are faster. If something fails, see [F. Troubleshooting](#f-troubleshooting) and the logs under `frontend/.logs/`.
 
+#### C.5.1 Presentation data (`-Demo`)
+
+For a presentation, start the project with realistic data instead of the test fixtures:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\frontend\scripts\dev-up.ps1 -Demo
+```
+
+This uses a separate `safqa_demo` database (created if missing) with 20 users, 53 auctions and 276 bids. **Every `-Demo` run wipes and refills `safqa_demo`**, so anything you added there is lost; `safqa_db` is not touched. If the backend is already running on the normal database, run `dev-down.ps1` first. To show the one-click demo accounts on the login page, set `VITE_DEMO_ACCOUNTS=true` in `frontend/.env`.
+
+All people, prices and sales are fictional. Photo sources are listed in [CREDITS.md](frontend/public/demo/products/CREDITS.md).
+
 #### C.6 Open the app and log in
 
 | URL | Purpose |
@@ -232,7 +250,9 @@ On the first run the Maven Wrapper downloads Maven 3.10.0 and all backend depend
 | `http://127.0.0.1:8081/uploads/{fileName}` | Uploaded product images |
 | `http://localhost:5173/auctions/new` | Seller create-auction page |
 | `http://localhost:5173/my-auctions` | Seller auction list |
+| `http://localhost:5173/admin` | Admin dashboard |
 | `http://localhost:5173/admin/settle` | Admin settlement page |
+| `http://localhost:5173/admin/users` | Admin user list |
 
 All demo passwords are `Test1234`. These are local demo credentials only.
 
@@ -241,10 +261,10 @@ All demo passwords are `Test1234`. These are local demo credentials only.
 | `bidder@safqa.test` | Primary bidder; use for the normal bidder flow |
 | `bidder2@safqa.test` | Second bidder; use to test outbid/live updates |
 | `seller@safqa.test` | Creates products and auctions; use `/my-auctions` |
-| `admin@safqa.test` | Seeded `ADMIN` role; use `/admin/settle` |
-| `poor@safqa.test` | Low-balance insufficient-funds edge case |
+| `admin@safqa.test` | Seeded `ADMIN` role; use `/admin` |
+| `poor@safqa.test` | Low-balance insufficient-funds edge case (not in `-Demo`) |
 
-Registration from the UI always creates `Role.USER`; the admin role is promoted during seeding. Do not use auction `#5` (iPhone) for bidding or settlement checks: its seeded bids have no matching deposit holds.
+Registration from the UI always creates `Role.USER`; the admin role is promoted during seeding. Outside `-Demo`, do not use auction `#5` (iPhone) for bidding or settlement checks: its seeded bids have no matching deposit holds.
 
 #### C.7 Stop and start again
 

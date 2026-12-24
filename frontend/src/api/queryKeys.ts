@@ -25,6 +25,11 @@ export const queryKeys = {
     depositPrefix: ['wallet', 'deposit'] as const,
     deposit: (auctionId: number) => ['wallet', 'deposit', auctionId] as const,
   },
+  admin: {
+    prefix: ['admin'] as const,
+    dashboard: (days: number) => ['admin', 'dashboard', days] as const,
+    users: (params: PageParams, search: string) => ['admin', 'users', params, search] as const,
+  },
   products: {
     categories: ['products', 'categories'] as const,
     myPrefix: ['products', 'my'] as const,

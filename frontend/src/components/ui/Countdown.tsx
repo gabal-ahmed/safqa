@@ -20,13 +20,15 @@ export function Countdown({ endTime, now }: { endTime: string; now: number }) {
   }
 
   const totalSeconds = Math.max(0, Math.floor((end - now) / 1000))
-  const hours = Math.floor(totalSeconds / 3_600)
+  const days = Math.floor(totalSeconds / 86_400)
+  const hours = Math.floor((totalSeconds % 86_400) / 3_600)
   const minutes = Math.floor((totalSeconds % 3_600) / 60)
   const seconds = totalSeconds % 60
   const urgent = totalSeconds < 3_600
   const pulse = totalSeconds <= 60
 
   const boxes = [
+    ...(days > 0 ? [{ label: 'يوم', value: padded(days) }] : []),
     { label: 'ساعة', value: padded(hours) },
     { label: 'دقيقة', value: padded(minutes) },
     { label: 'ثانية', value: padded(seconds) },
@@ -42,10 +44,10 @@ export function Countdown({ endTime, now }: { endTime: string; now: number }) {
       {boxes.map((box) => (
         <div
           key={box.label}
-          className={`flex-1 rounded-xl border border-border bg-bg px-2 py-2 text-center sm:py-3 ${pulse ? 'countdown-pulse' : ''}`}
+          className={`flex-1 rounded-control border border-border bg-bg px-2 py-2 text-center sm:py-3 ${pulse ? 'countdown-pulse' : ''}`}
         >
           <bdi
-            className={`block text-[22px] font-extrabold leading-none tabular sm:text-[28px] ${urgent ? 'text-urgent' : 'text-text'}`}
+            className={`font-display block text-[22px] font-bold leading-none tabular sm:text-[28px] ${urgent ? 'text-urgent' : 'text-text'}`}
           >
             {box.value}
           </bdi>

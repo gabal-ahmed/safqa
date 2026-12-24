@@ -21,6 +21,9 @@ public class RedissonConfig {
     @Value("${spring.data.redis.port:6379}")
     private int redisPort;
 
+    @Value("${spring.data.redis.password:}")
+    private String redisPassword;
+
     @Bean(destroyMethod = "shutdown")
     public RedissonClient redissonClient() {
         try {
@@ -38,6 +41,9 @@ public class RedissonConfig {
                     .setTimeout(3000)
                     .setRetryAttempts(2)
                     .setRetryInterval(1000);
+            if (!redisPassword.isBlank()) {
+                config.useSingleServer().setPassword(redisPassword);
+            }
 
             RedissonClient client = Redisson.create(config);
             log.info("✅ Connected to Redis successfully at {}:{}", redisHost, redisPort);

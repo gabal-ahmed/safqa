@@ -1,7 +1,7 @@
 param(
   [string]$ApiBase = 'http://127.0.0.1:8081/api/v1',
   [string]$Container = 'safqa-postgres',
-  [string]$Database = 'safqa_db',
+  [string]$Database = $(if ($env:SAFQA_DB) { $env:SAFQA_DB } else { 'safqa_db' }),
   [string]$DbUser = 'postgres'
 )
 

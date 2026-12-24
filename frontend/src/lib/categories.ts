@@ -20,6 +20,9 @@ const labels: Record<string, string> = {
   Other: 'أخرى',
 }
 
+/** Reserved for the automated E2E fixtures; hidden from the public filters. */
+export const INTERNAL_CATEGORY = 'Test'
+
 export function categoryLabel(category: string): string {
   return labels[category] ?? category
 }

@@ -31,7 +31,7 @@ export function Input({ label, hint, error, trailing, className = '', id, ...pro
           {...props}
         />
         {trailing && (
-          <div className="absolute inset-inline-end-1.5 top-1/2 -translate-y-1/2">{trailing}</div>
+          <div className="absolute end-1.5 top-1/2 -translate-y-1/2">{trailing}</div>
         )}
       </div>
       {hint && !error && (

@@ -8,7 +8,9 @@ import { getErrorMessage } from '../../api/client'
 import type { ApiErrorResponse } from '../../api/types/common'
 import { useAuth } from '../../auth/useAuth'
 import { Alert } from '../../components/Alert'
-import { Button, Card, Input } from '../../components/ui'
+import { AuthShell } from './AuthShell'
+import { DemoAccounts } from './DemoAccounts'
+import { Button, Input } from '../../components/ui'
 
 type LocationState = { from?: string; sessionExpired?: boolean }
 
@@ -57,15 +59,8 @@ export function LoginPage() {
   const fieldErrors = validationErrors(mutation.error)
 
   return (
-    <div className="mx-auto w-full max-w-[440px]">
-      <div className="mb-6 text-center">
-        <Link to="/" className="text-[32px] font-extrabold text-accent">
-          صفقة
-        </Link>
-      </div>
-
-      <Card>
-        <h2 className="text-h2 font-bold text-text">تسجيل الدخول</h2>
+    <AuthShell>
+        <h1 className="text-h2 font-bold text-text">تسجيل الدخول</h1>
         <p className="mt-1 text-small text-text-muted">أدخل بيانات حسابك للمتابعة</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -114,13 +109,19 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-small text-text-muted">
+        <DemoAccounts
+          onPick={(account) => {
+            setEmail(account.email)
+            setPassword(account.password)
+          }}
+        />
+
+        <p className="mt-6 text-small text-text-muted">
           ليس لديك حساب؟{' '}
           <Link to="/register" className="font-medium text-accent hover:text-accent-hover">
             سجّل الآن
           </Link>
         </p>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }

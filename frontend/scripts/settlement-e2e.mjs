@@ -9,7 +9,7 @@ if (!CHROME) throw new Error('Set SAFQA_CHROME_PATH to a Chrome/Chromium executa
 const PASSWORD = 'Test1234'
 const PAGE_SIZE = 20
 const money = new Intl.NumberFormat('ar-EG', {
-  minimumFractionDigits: 2,
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 })
 const int = new Intl.NumberFormat('ar-EG')
@@ -353,7 +353,7 @@ try {
     (needle) =>
       (document.querySelector('[data-testid="current-price"]')?.textContent ?? '').includes(needle),
     { timeout: 15_000 },
-    `${money.format(firstBid)} EGP`,
+    `${money.format(firstBid)} ج.م`,
   )
   await waitForValue(bidder2.page, '[data-testid="bid-amount"]', secondBid.toFixed(2))
   await bidder1.page.waitForSelector('[data-testid="held-deposit"]', { timeout: 15_000 })
@@ -364,7 +364,7 @@ try {
     (needle) =>
       (document.querySelector('[data-testid="current-price"]')?.textContent ?? '').includes(needle),
     { timeout: 15_000 },
-    `${money.format(secondBid)} EGP`,
+    `${money.format(secondBid)} ج.م`,
   )
   await bidder2.page.waitForSelector('[data-testid="held-deposit"]', { timeout: 15_000 })
   const heldDeposit2 = await text(bidder2.page, '[data-testid="held-deposit"]')
@@ -372,7 +372,7 @@ try {
   await homePage.waitForFunction(
     ({ sel, needle }) => (document.querySelector(sel)?.textContent ?? '').includes(needle),
     { timeout: 20_000 },
-    { sel: cardSelector, needle: `${money.format(secondBid)} EGP` },
+    { sel: cardSelector, needle: `${money.format(secondBid)} ج.م` },
   )
   const cardAfter = await text(homePage, cardSelector)
   const toast = await text(bidder1.page, '[data-testid="toast"]')

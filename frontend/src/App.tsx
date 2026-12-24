@@ -9,7 +9,10 @@ import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { StompProvider } from './hooks/StompProvider'
 import { AccountPage } from './pages/AccountPage'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { AdminLayout } from './pages/AdminLayout'
 import { AdminSettlementPage } from './pages/AdminSettlementPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { AuctionDetailPage } from './pages/AuctionDetailPage'
 import { HomePage } from './pages/HomePage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
@@ -54,13 +57,17 @@ export default function App() {
                     }
                   />
                   <Route
-                    path="admin/settle"
+                    path="admin"
                     element={
                       <ProtectedRoute roles={['ADMIN']}>
-                        <AdminSettlementPage />
+                        <AdminLayout />
                       </ProtectedRoute>
                     }
-                  />
+                  >
+                    <Route index element={<AdminDashboardPage />} />
+                    <Route path="settle" element={<AdminSettlementPage />} />
+                    <Route path="users" element={<AdminUsersPage />} />
+                  </Route>
                   <Route path="login" element={<LoginPage />} />
                   <Route path="register" element={<RegisterPage />} />
                   <Route

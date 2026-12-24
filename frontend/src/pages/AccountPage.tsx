@@ -1,14 +1,8 @@
 import { LogOut, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import type { Role } from '../api/types/enums'
 import { Badge, Button, Card } from '../components/ui'
-
-const roleLabels: Record<Role, string> = {
-  USER: 'مستخدم',
-  SELLER: 'بائع',
-  ADMIN: 'مدير',
-}
+import { roleLabels } from '../lib/roles'
 
 export function AccountPage() {
   const { user, logout } = useAuth()
@@ -28,7 +22,7 @@ export function AccountPage() {
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-h3 font-bold text-text">{user?.fullName}</p>
-            <p dir="ltr" className="mt-0.5 truncate text-small text-text-muted">
+            <p dir="ltr" className="mt-0.5 truncate text-end text-small text-text-muted">
               <bdi>{user?.email}</bdi>
             </p>
           </div>

@@ -65,6 +65,12 @@ public class GlobalExceptionHandler  {
         return buildResponse(HttpStatus.BAD_REQUEST, "حجم الصورة يتجاوز الحد المسموح (5 ميجابايت).");
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDeniedException(org.springframework.security.access.AccessDeniedException ex) {
+        log.warn("Access denied: {}", ex.getMessage());
+        return buildResponse(HttpStatus.FORBIDDEN, "ليس لديك صلاحية لتنفيذ هذا الإجراء");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
         log.error("Internal server error: ", ex);

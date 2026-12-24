@@ -120,6 +120,7 @@ export function AuctionDetailPage() {
 
   const hasBids = auction.bidCount > 0
   const showResult = isAuctionResult(auction.status)
+  const scheduled = auction.status === 'SCHEDULED'
   const nextMinimum = auction.minNextBid
   const ownBidder = user?.fullName?.trim().toLocaleLowerCase()
 
@@ -133,7 +134,7 @@ export function AuctionDetailPage() {
           المزادات
         </Link>
         <span aria-hidden="true">‹</span>
-        <bdi className="min-w-0 truncate text-text">{auction.productTitle}</bdi>
+        <bdi dir="rtl" className="min-w-0 truncate text-text">{auction.productTitle}</bdi>
       </nav>
 
       {extensionNotice?.auctionId === auction.id && (
@@ -154,7 +155,7 @@ export function AuctionDetailPage() {
           </Card>
 
           <Card className="order-3 min-w-0">
-            <h3 className="text-h3 font-bold text-text">الوصف</h3>
+            <h2 className="text-h3 font-bold text-text">الوصف</h2>
             <p className="mt-2 text-small leading-[1.9] text-text-muted">
               {auction.productDescription || 'لا يوجد وصف لهذا المزاد.'}
             </p>
@@ -164,7 +165,7 @@ export function AuctionDetailPage() {
         <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
           <Card className="order-2 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-              <h1 className="min-w-0 text-[22px] font-bold leading-snug text-text sm:text-[28px]">{auction.productTitle}</h1>
+              <h1 className="min-w-0 text-[22px] font-bold text-text sm:text-[26px]">{auction.productTitle}</h1>
               <AuctionStatusBadge status={auction.status} />
             </div>
 
@@ -180,18 +181,25 @@ export function AuctionDetailPage() {
               </p>
             </div>
 
-            <div className="mt-4 sm:mt-5">
-              <Countdown endTime={auction.endTime} now={now} />
-            </div>
+            {!showResult && (
+              <div className="mt-4 sm:mt-5">
+                <p className="mb-1.5 text-small text-text-muted">
+                  {scheduled ? 'يبدأ المزاد خلال' : 'ينتهي المزاد خلال'}
+                </p>
+                <Countdown endTime={scheduled ? auction.startTime : auction.endTime} now={now} />
+              </div>
+            )}
 
-            <p className="mt-4 text-caption text-text-muted sm:mt-5">السعر الحالي</p>
-            <p className="mt-1 text-[28px] font-extrabold leading-tight sm:text-[40px]" data-testid="current-price">
+            <p className="mt-4 text-caption text-text-muted sm:mt-5">{showResult ? 'السعر النهائي' : 'السعر الحالي'}</p>
+            <p className="mt-1 text-[30px] leading-tight sm:text-[38px]" data-testid="current-price">
               <PriceFlash value={auction.currentPrice}>{formatMoney(auction.currentPrice)}</PriceFlash>
             </p>
-            <p className="mt-1 text-caption text-text-muted">
-              الحد الأدنى للمزايدة التالية:{' '}
-              <bdi className="font-medium tabular text-text">{formatMoney(nextMinimum)}</bdi>
-            </p>
+            {!showResult && (
+              <p className="mt-1 text-caption text-text-muted">
+                الحد الأدنى للمزايدة التالية:{' '}
+                <bdi className="font-medium tabular text-text">{formatMoney(nextMinimum)}</bdi>
+              </p>
+            )}
 
             <div className="mt-5 border-t border-border pt-5">
               {showResult ? (
@@ -204,7 +212,7 @@ export function AuctionDetailPage() {
 
           <Card className="order-4 min-w-0">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-h3 font-bold text-text">سجل المزايدات</h3>
+              <h2 className="text-h3 font-bold text-text">سجل المزايدات</h2>
               <div className="flex flex-wrap items-center gap-3 text-caption text-text-muted">
                 {bidsQuery.data && (
                   <span>
@@ -259,7 +267,7 @@ export function AuctionDetailPage() {
                         </p>
                       </div>
                       {isNewest ? (
-                        <span className="rounded-control bg-accent-soft px-2 py-1">
+                        <span className="rounded-control bg-gold-soft px-2.5 py-1">
                           <Price className="text-small">{formatMoney(bid.amount)}</Price>
                         </span>
                       ) : (

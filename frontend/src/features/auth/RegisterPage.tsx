@@ -8,7 +8,8 @@ import { getErrorMessage } from '../../api/client'
 import type { ApiErrorResponse } from '../../api/types/common'
 import { useAuth } from '../../auth/useAuth'
 import { Alert } from '../../components/Alert'
-import { Button, Card, Input } from '../../components/ui'
+import { AuthShell } from './AuthShell'
+import { Button, Input } from '../../components/ui'
 
 function validationErrors(error: unknown): Record<string, string> {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
@@ -55,15 +56,8 @@ export function RegisterPage() {
   const fieldErrors = validationErrors(mutation.error)
 
   return (
-    <div className="mx-auto w-full max-w-[600px]">
-      <div className="mb-6 text-center">
-        <Link to="/" className="text-[32px] font-extrabold text-accent">
-          صفقة
-        </Link>
-      </div>
-
-      <Card>
-        <h2 className="text-h2 font-bold text-text">إنشاء حساب جديد</h2>
+    <AuthShell>
+        <h1 className="text-h2 font-bold text-text">إنشاء حساب جديد</h1>
         <p className="mt-1 text-small text-text-muted">انضم إلى صفقة للمشاركة في المزادات</p>
 
         <form onSubmit={handleSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -93,7 +87,7 @@ export function RegisterPage() {
             autoComplete="tel"
             value={phoneNumber}
             onChange={(event) => setPhoneNumber(event.target.value)}
-            placeholder="05xxxxxxxx"
+            placeholder="01xxxxxxxxx"
             error={fieldErrors.phoneNumber}
           />
 
@@ -154,13 +148,12 @@ export function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-small text-text-muted">
+        <p className="mt-6 text-small text-text-muted">
           لديك حساب بالفعل؟{' '}
           <Link to="/login" className="font-medium text-accent hover:text-accent-hover">
             سجّل الدخول
           </Link>
         </p>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }

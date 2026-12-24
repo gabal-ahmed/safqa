@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react'
 import { LoaderCircle } from 'lucide-react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
@@ -15,8 +15,9 @@ type ButtonProps = ComponentPropsWithoutRef<'button'> & {
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-accent text-text-on-accent hover:bg-accent-hover active:bg-accent-pressed',
+  gold: 'bg-gold text-navy hover:bg-gold-hover active:bg-gold-pressed',
   secondary:
-    'border border-border-strong bg-transparent text-text hover:border-accent hover:text-accent active:border-accent-pressed active:text-accent-pressed',
+    'border border-border-strong bg-surface text-text hover:border-accent hover:text-accent active:border-accent-pressed active:text-accent-pressed',
   ghost:
     'text-text-muted hover:bg-surface-2 hover:text-text active:text-accent-pressed',
   danger:

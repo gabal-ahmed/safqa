@@ -1,5 +1,5 @@
 const moneyFormatter = new Intl.NumberFormat('ar-EG', {
-  minimumFractionDigits: 2,
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 })
 const integerFormatter = new Intl.NumberFormat('ar-EG')
@@ -10,7 +10,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ar-EG', {
 
 export function formatMoney(value: number | null | undefined): string {
   if (value == null) return '—'
-  return `${moneyFormatter.format(value)} EGP`
+  return `${moneyFormatter.format(value)} ج.م`
 }
 
 export function formatCount(value: number): string {

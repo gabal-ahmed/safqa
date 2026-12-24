@@ -7,6 +7,7 @@ import { auctionsApi } from '../api/endpoints/auctions'
 import { queryKeys } from '../api/queryKeys'
 import { Alert } from '../components/Alert'
 import { AuctionCard } from '../components/AuctionCard'
+import { Pagination } from '../components/Pagination'
 import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui'
 import { formatCount } from '../lib/format'
 
@@ -45,7 +46,7 @@ export function MyAuctionsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-h1 font-bold text-text">مزاداتي</h1>
-          <p className="mt-1 text-small text-text-muted">تابع مزاداتك المنتشرة وألغِ ما لم يبدأ بالمزايدة.</p>
+          <p className="mt-1 text-small text-text-muted">تابع مزاداتك، ويمكنك إلغاء أي مزاد لم تبدأ المزايدة عليه.</p>
         </div>
         <Link to="/auctions/new" className="w-full sm:w-auto">
           <Button data-testid="create-auction-link" className="w-full sm:w-auto">
@@ -88,7 +89,7 @@ export function MyAuctionsPage() {
           {auctions.map((auction) => {
             const cancellable = auction.status === 'SCHEDULED' || auction.status === 'ACTIVE'
             return (
-              <li key={auction.id} data-testid="my-auction-row" className="min-w-0">
+              <li key={auction.id} data-testid="my-auction-row" className="flex min-w-0 flex-col">
                 <AuctionCard auction={auction} />
                 {cancellable && (
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
@@ -117,28 +118,12 @@ export function MyAuctionsPage() {
         </ul>
       )}
 
-      {auctionsQuery.data && auctionsQuery.data.totalPages > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-3 text-small" aria-label="صفحات مزاداتي">
-          <Button
-            variant="secondary"
-            disabled={page === 0}
-            onClick={() => setPage((current) => Math.max(0, current - 1))}
-          >
-            السابق
-          </Button>
-          <span className="text-text-muted">
-            صفحة <bdi className="tabular text-text">{formatCount(page + 1)}</bdi> من{' '}
-            <bdi className="tabular text-text">{formatCount(auctionsQuery.data.totalPages)}</bdi>
-          </span>
-          <Button
-            variant="secondary"
-            disabled={page >= auctionsQuery.data.totalPages - 1}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            التالي
-          </Button>
-        </nav>
-      )}
+      <Pagination
+        page={page}
+        totalPages={auctionsQuery.data?.totalPages ?? 0}
+        onChange={setPage}
+        label="صفحات مزاداتي"
+      />
     </section>
   )
 }

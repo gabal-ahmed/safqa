@@ -33,7 +33,7 @@ export function Select({ label, hint, error, className = '', id, children, ...pr
         </select>
         <ChevronDown
           aria-hidden="true"
-          className="pointer-events-none absolute inset-inline-end-3 top-1/2 -translate-y-1/2 text-text-muted"
+          className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-text-muted"
           size={18}
           strokeWidth={1.75}
         />

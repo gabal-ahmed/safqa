@@ -1,4 +1,8 @@
+# -Demo uses a separate safqa_demo database and refills it with presentation data on every run.
+param([switch]$Demo)
+
 $ErrorActionPreference = 'Stop'
+$database = if ($Demo) { 'safqa_demo' } elseif ($env:SAFQA_DB) { $env:SAFQA_DB } else { 'safqa_db' }
 
 # Configure the JDK with SAFQA_JAVA_HOME or JAVA_HOME before running this script.
 $javaHome = if ($env:SAFQA_JAVA_HOME) { $env:SAFQA_JAVA_HOME } elseif ($env:JAVA_HOME) { $env:JAVA_HOME } else { '' }
@@ -116,13 +120,28 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host 'Containers are available: safqa-postgres, safqa-redis.'
 
+if ($Demo) {
+  $deadline = (Get-Date).AddSeconds(60)
+  do {
+    docker exec safqa-postgres pg_isready -U postgres -q
+    $databaseReady = $LASTEXITCODE -eq 0
+    if (-not $databaseReady) { Start-Sleep -Seconds 1 }
+  } until ($databaseReady -or (Get-Date) -gt $deadline)
+  $exists = docker exec safqa-postgres psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$database'"
+  if ($exists -ne '1') {
+    docker exec safqa-postgres createdb -U postgres $database
+    if ($LASTEXITCODE -ne 0) { throw "Could not create database $database." }
+    Write-Host "Created database $database."
+  }
+}
+
 # 3. Backend (session-only environment variables, separate hidden process).
 if (Test-PortListening -Port 8081) {
   Write-Host 'Backend is already listening on 8081; skipping start.'
 } else {
   $env:JAVA_HOME = $javaHome
   $env:PATH = "$javaHome\bin;$env:PATH"
-  $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:65432/safqa_db'
+  $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:65432/$database"
   $env:SERVER_PORT = '8081'
 
   $mvnw = Join-Path $backendRoot 'mvnw.cmd'
@@ -141,8 +160,14 @@ if (-not (Wait-Url -Url $apiUrl -TimeoutSeconds $apiTimeoutSeconds -Label 'backe
 
 # 5. Seed demo data.
 Write-Host 'Seeding demo data ...'
-& (Join-Path $frontendRoot 'scripts\seed.ps1')
-if (-not $?) {
+if ($Demo) {
+  node (Join-Path $frontendRoot 'scripts\seed-demo.mjs')
+  $seeded = $LASTEXITCODE -eq 0
+} else {
+  & (Join-Path $frontendRoot 'scripts\seed.ps1') -Database $database
+  $seeded = $?
+}
+if (-not $seeded) {
   throw 'Seed failed. See the seed output above and the backend log.'
 }
 
@@ -175,11 +200,12 @@ Write-Host ''
 Write-Host '=== Safqa dev environment is up ==='
 Write-Host 'Frontend:  http://localhost:5173  and  http://127.0.0.1:5173'
 Write-Host 'Backend:   http://127.0.0.1:8081/api/v1'
+Write-Host "Database:  $database"
 Write-Host 'Test accounts: bidder@safqa.test / Test1234, bidder2@safqa.test / Test1234'
-Write-Host '               seller@safqa.test / Test1234, poor@safqa.test / Test1234'
+Write-Host '               seller@safqa.test / Test1234, poor@safqa.test / Test1234 (poor: not in -Demo)'
 Write-Host '               admin@safqa.test / Test1234 (seeded ADMIN role)'
 Write-Host 'Seller UI:     http://localhost:5173/auctions/new and http://localhost:5173/my-auctions'
-Write-Host 'Admin UI:      http://localhost:5173/admin/settle'
+Write-Host 'Admin UI:      http://localhost:5173/admin'
 Write-Host "Backend log:  $backendLog"
 Write-Host "Backend err:  $backendErrorLog"
 Write-Host "Frontend log: $frontendLog"

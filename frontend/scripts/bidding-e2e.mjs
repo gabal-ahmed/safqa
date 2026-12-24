@@ -8,7 +8,7 @@ const CHROME = process.env.SAFQA_CHROME_PATH
 if (!CHROME) throw new Error('Set SAFQA_CHROME_PATH to a Chrome/Chromium executable.')
 const PASSWORD = 'Test1234'
 const money = new Intl.NumberFormat('ar-EG', {
-  minimumFractionDigits: 2,
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 })
 const int = new Intl.NumberFormat('ar-EG')
@@ -248,13 +248,13 @@ try {
     (needle) =>
       (document.querySelector('[data-testid="current-price"]')?.textContent ?? '').includes(needle),
     { timeout: 15_000 },
-    `${money.format(firstBid)} EGP`,
+    `${money.format(firstBid)} ج.م`,
   )
   await bidder2.page.waitForFunction(
     (needle) =>
       (document.querySelector('[data-testid="current-price"]')?.textContent ?? '').includes(needle),
     { timeout: 15_000 },
-    `${money.format(firstBid)} EGP`,
+    `${money.format(firstBid)} ج.م`,
   )
   await waitForValue(
     bidder2.page,
@@ -283,7 +283,7 @@ try {
     (needle) =>
       (document.querySelector('[data-testid="current-price"]')?.textContent ?? '').includes(needle),
     { timeout: 15_000 },
-    `${money.format(secondBid)} EGP`,
+    `${money.format(secondBid)} ج.م`,
   )
   await bidder1.page.waitForFunction(
     (needle) => (document.body.innerText || '').includes(needle),
@@ -363,7 +363,7 @@ try {
   await topupUser.page.screenshot({ path: 'screenshots/inline-topup.png', fullPage: true })
   record(
     'Inline top-up updates wallet and re-enables bid submit',
-    toppedBalance !== `المتاح: ${money.format(0)} EGP`,
+    toppedBalance !== `المتاح: ${money.format(0)} ج.م`,
     { toppedBalance, submitDisabled: false },
   )
   await topupUser.page.close()

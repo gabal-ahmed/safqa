@@ -5,6 +5,7 @@ import { getErrorMessage } from '../api/client'
 import { walletApi } from '../api/endpoints/wallet'
 import { queryKeys } from '../api/queryKeys'
 import type { WalletTransactionResponse } from '../api/types/wallet'
+import { Pagination } from '../components/Pagination'
 import { Button, Card, EmptyState, ErrorState, Input, Price, Skeleton } from '../components/ui'
 import { formatCount, formatDateTime, formatMoney } from '../lib/format'
 import {
@@ -111,27 +112,27 @@ export function WalletPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <p className="text-caption text-text-muted">الرصيد المتاح</p>
+        <Card className="navy-panel !border-navy !bg-navy">
+          <p className="text-small text-navy-text">الرصيد المتاح</p>
           {walletQuery.isPending ? (
             <Skeleton className="mt-3 h-9 w-2/3" />
           ) : walletQuery.isError || !walletQuery.data ? (
-            <p className="mt-3 text-h2 text-text-muted">—</p>
+            <p className="mt-3 text-h2 text-navy-text">—</p>
           ) : (
-            <p className="mt-1 text-[26px] leading-none sm:text-[36px]" data-testid="wallet-available">
-              <Price>{formatMoney(walletQuery.data.availableBalance)}</Price>
+            <p className="mt-2 text-[26px] leading-tight xl:text-[32px]" data-testid="wallet-available">
+              <Price className="!text-gold">{formatMoney(walletQuery.data.availableBalance)}</Price>
             </p>
           )}
         </Card>
 
         <Card>
-          <p className="text-caption text-text-muted">رصيد محجوز (تأمين)</p>
+          <p className="text-small text-text-muted">رصيد محجوز (تأمين)</p>
           {walletQuery.isPending ? (
             <Skeleton className="mt-3 h-9 w-2/3" />
           ) : walletQuery.isError || !walletQuery.data ? (
             <p className="mt-3 text-h2 text-text-muted">—</p>
           ) : (
-            <p className="mt-1 text-[26px] leading-none sm:text-[36px]" data-testid="wallet-held">
+            <p className="mt-2 text-[26px] leading-tight xl:text-[32px]" data-testid="wallet-held">
               <Price tone="text">{formatMoney(walletQuery.data.heldBalance)}</Price>
             </p>
           )}
@@ -237,30 +238,13 @@ export function WalletPage() {
               </ul>
             </div>
 
-            {totalPages > 1 && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-4 text-small">
-                <Button
-                  variant="secondary"
-                  disabled={page === 0}
-                  onClick={() => setPage((current) => Math.max(0, current - 1))}
-                  data-testid="wallet-page-prev"
-                >
-                  السابق
-                </Button>
-                <span className="whitespace-nowrap text-text-muted">
-                  صفحة <bdi className="tabular text-text">{formatCount(page + 1)}</bdi> من{' '}
-                  <bdi className="tabular text-text">{formatCount(totalPages)}</bdi>
-                </span>
-                <Button
-                  variant="secondary"
-                  disabled={page >= totalPages - 1}
-                  onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))}
-                  data-testid="wallet-page-next"
-                >
-                  التالي
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onChange={setPage}
+              label="صفحات سجل العمليات"
+              testIdPrefix="wallet-page"
+            />
           </>
         )}
       </Card>

@@ -15,7 +15,7 @@ That section includes the Windows quick path (`dev-up.ps1` / `dev-down.ps1`) and
 - bidding with live price updates and outbid notifications over native STOMP
 - wallet balances, deposit holds, top-ups, and transaction history
 - seller product creation with image upload, auction creation, `/my-auctions`, and cancellation
-- admin auction overview and manual settlement at `/admin/settle`
+- admin dashboard at `/admin`, manual settlement at `/admin/settle`, users at `/admin/users`
 
 ## Frontend-only development
 
@@ -32,6 +32,7 @@ Use `npm run dev -- --host` if you need the second hostname check used by `dev-u
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://127.0.0.1:8081/api/v1` | REST API base URL, no trailing slash |
 | `VITE_WS_URL` | derived from API origin + `/ws` | Optional native WebSocket URL; `http(s)` is converted to `ws(s)` |
+| `VITE_DEMO_ACCOUNTS` | off | `true` shows the demo accounts on the login page |
 
 ## Checks
 

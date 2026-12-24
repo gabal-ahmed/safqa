@@ -17,6 +17,19 @@ import { Badge, Button, Input, Price } from './ui'
 const bidAmount = (value: number) => value.toFixed(2)
 const highestBidderMessage = 'أنت صاحب أعلى مزايدة حالية بالفعل'
 
+type BidMessage = { text: string; tone: 'success' | 'info' | 'error' }
+
+const messageStyles: Record<BidMessage['tone'], string> = {
+  success: 'border-success-line bg-success-soft text-success',
+  info: 'border-accent-line bg-accent-soft text-accent',
+  error: 'border-danger-line bg-danger-soft text-danger',
+}
+
+function bidError(error: unknown): BidMessage {
+  const text = getErrorMessage(error)
+  return { text, tone: text.includes(highestBidderMessage) ? 'info' : 'error' }
+}
+
 export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBids: boolean }) {
   const { isAuthenticated, user } = useAuth()
   const queryClient = useQueryClient()
@@ -43,7 +56,7 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
   const [amountBase, setAmountBase] = useState(minimum)
   const [topupAmount, setTopupAmount] = useState(() => bidAmount(Math.max(1, auction.depositAmount)))
   const [topupBase, setTopupBase] = useState(Math.max(1, auction.depositAmount))
-  const [bidMessage, setBidMessage] = useState<string | null>(null)
+  const [bidMessage, setBidMessage] = useState<BidMessage | null>(null)
   const [topupMessage, setTopupMessage] = useState<string | null>(null)
 
   const available = walletQuery.data ? Number(walletQuery.data.availableBalance) : null
@@ -78,10 +91,10 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
   const bidMutation = useMutation({
     mutationFn: () => bidsApi.place({ auctionId: auction.id, amount: Number(amount) }),
     onSuccess: (bid) => {
-      setBidMessage(`تم تسجيل مزايدتك بقيمة ${formatMoney(bid.amount)}`)
+      setBidMessage({ text: `تم تسجيل مزايدتك بقيمة ${formatMoney(bid.amount)}`, tone: 'success' })
       refreshAfterMutation()
     },
-    onError: (error) => setBidMessage(getErrorMessage(error)),
+    onError: (error) => setBidMessage(bidError(error)),
   })
 
   const topupMutation = useMutation({
@@ -96,10 +109,13 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
   const holdDepositMutation = useMutation({
     mutationFn: () => walletApi.holdDeposit(auction.id),
     onSuccess: (hold) => {
-      setBidMessage(`تم حجز مبلغ التأمين (${formatMoney(hold.amount)}) بنجاح، يمكنك المزايدة الآن.`)
+      setBidMessage({
+        text: `تم حجز مبلغ التأمين (${formatMoney(hold.amount)}) بنجاح، يمكنك المزايدة الآن.`,
+        tone: 'success',
+      })
       refreshAfterMutation()
     },
-    onError: (error) => setBidMessage(getErrorMessage(error)),
+    onError: (error) => setBidMessage(bidError(error)),
   })
 
   if (!isAuthenticated) {
@@ -149,11 +165,10 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
     amount.trim() === '' ||
     Number.isNaN(Number(amount))
 
-  const quickBids = [
-    { label: `+ ${formatMoney(auction.minBidIncrement)}`, value: minimum + auction.minBidIncrement },
-    { label: '×2', value: minimum * 2 },
-    { label: '×5', value: minimum * 5 },
-  ]
+  const quickBids = [1, 2, 5].map((steps) => ({
+    label: `+ ${formatMoney(auction.minBidIncrement * steps)}`,
+    value: minimum + auction.minBidIncrement * steps,
+  }))
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -243,7 +258,7 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
               variant="secondary"
               disabled={submitDisabled}
               onClick={() => setAmount(bidAmount(option.value))}
-              className="w-full"
+              className="w-full !px-1 tabular"
             >
               <bdi>{option.label}</bdi>
             </Button>
@@ -253,6 +268,7 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
         <Button
           type="submit"
           size="lg"
+          variant="gold"
           loading={bidMutation.isPending}
           disabled={submitDisabled}
           className="mt-4 w-full"
@@ -264,14 +280,10 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
         {bidMessage && (
           <div
             role="alert"
-            className={`mt-3 rounded-card border p-3 text-small ${
-              bidMessage.includes(highestBidderMessage) || bidMessage.includes('تم حجز مبلغ التأمين')
-                ? 'border-accent-line bg-accent-soft text-accent'
-                : 'border-danger-line bg-danger-soft text-danger'
-            }`}
+            className={`mt-3 rounded-card border p-3 text-small ${messageStyles[bidMessage.tone]}`}
             data-testid="bid-message"
           >
-            <bdi>{bidMessage}</bdi>
+            <bdi>{bidMessage.text}</bdi>
           </div>
         )}
       </form>

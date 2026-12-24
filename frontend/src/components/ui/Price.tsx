@@ -19,7 +19,7 @@ export function Price({
   className?: string
 }) {
   return (
-    <bdi className={`font-extrabold tabular ${toneClasses[tone]} ${className}`}>{children}</bdi>
+    <bdi className={`font-display font-bold tabular ${toneClasses[tone]} ${className}`}>{children}</bdi>
   )
 }
 
@@ -47,7 +47,7 @@ export function PriceFlash({
 
   return (
     <bdi
-      className={`inline-block rounded-control px-1 font-extrabold tabular ${toneClasses[tone]} ${flashing ? 'price-flash' : ''} ${className}`}
+      className={`inline-block rounded-control px-1 font-display font-bold tabular ${toneClasses[tone]} ${flashing ? 'price-flash' : ''} ${className}`}
     >
       {children}
     </bdi>

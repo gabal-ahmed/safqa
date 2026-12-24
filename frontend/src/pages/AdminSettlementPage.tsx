@@ -5,6 +5,7 @@ import { auctionsApi, settlementApi } from '../api/endpoints/auctions'
 import { queryKeys } from '../api/queryKeys'
 import type { AuctionStatus } from '../api/types/enums'
 import { Alert } from '../components/Alert'
+import { Pagination } from '../components/Pagination'
 import {
   AuctionStatusBadge,
   Button,
@@ -17,7 +18,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useNow } from '../hooks/useNow'
-import { auctionStatusLabels } from '../lib/auction'
+import { auctionStatusLabels, isAuctionResult } from '../lib/auction'
 import { categoryLabel } from '../lib/categories'
 import { formatCount, formatDateTime, formatMoney } from '../lib/format'
 
@@ -50,6 +51,7 @@ export function AdminSettlementPage() {
       setMessage(result.message ?? `تمت تسوية المزاد #${result.auctionId} بنجاح.`)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.auctions.allPrefix }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.prefix }),
         queryClient.invalidateQueries({ queryKey: queryKeys.auctions.activePrefix }),
         queryClient.invalidateQueries({ queryKey: queryKeys.auctions.detail(result.auctionId) }),
       ])
@@ -63,7 +65,7 @@ export function AdminSettlementPage() {
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-h1 font-bold text-text">لوحة التسوية</h1>
+          <h2 className="text-h2 font-bold text-text">المزادات والتسوية</h2>
           <p className="mt-1 text-small text-text-muted">
             راجع كل المزادات، واستخدم التسوية اليدوية للمزادات المنتهية التي لم تُسوَّ تلقائياً.
           </p>
@@ -124,9 +126,9 @@ export function AdminSettlementPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="truncate text-small font-bold text-text">
+                          <h3 className="truncate text-small font-bold text-text">
                             {auction.productTitle}
-                          </h2>
+                          </h3>
                           <AuctionStatusBadge status={auction.status} />
                         </div>
                         <p className="mt-1 text-caption text-text-muted">
@@ -135,14 +137,16 @@ export function AdminSettlementPage() {
                         </p>
                         <p className="mt-1 text-caption text-text-muted">
                           الانتهاء: <bdi>{formatDateTime(auction.endTime)}</bdi> · المزايدات:{' '}
-                          <bdi className="tabular">{formatCount(auction.bidCount)}</bdi> · الفائز:{' '}
+                          <bdi className="tabular">{formatCount(auction.bidCount)}</bdi> · {isAuctionResult(auction.status) ? 'الفائز' : 'أعلى مزايد'}:{' '}
                           <bdi>{auction.winnerName ?? '—'}</bdi>
                         </p>
                       </div>
                     </div>
                     <div className="flex w-full items-center justify-between gap-3 border-t border-border pt-3 sm:w-auto sm:border-t-0 sm:pt-0">
                       <div className="sm:text-end">
-                        <p className="text-caption text-text-muted">السعر النهائي</p>
+                        <p className="text-caption text-text-muted">
+                          {isAuctionResult(auction.status) ? 'السعر النهائي' : 'السعر الحالي'}
+                        </p>
                         <Price className="text-small font-bold">{formatMoney(auction.currentPrice)}</Price>
                       </div>
                       <Button
@@ -166,28 +170,12 @@ export function AdminSettlementPage() {
         </ul>
       )}
 
-      {auctionsQuery.data && auctionsQuery.data.totalPages > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-3 text-small" aria-label="صفحات لوحة التسوية">
-          <Button
-            variant="secondary"
-            disabled={page === 0}
-            onClick={() => setPage((current) => Math.max(0, current - 1))}
-          >
-            السابق
-          </Button>
-          <span className="text-text-muted">
-            صفحة <bdi className="tabular text-text">{formatCount(page + 1)}</bdi> من{' '}
-            <bdi className="tabular text-text">{formatCount(auctionsQuery.data.totalPages)}</bdi>
-          </span>
-          <Button
-            variant="secondary"
-            disabled={page >= auctionsQuery.data.totalPages - 1}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            التالي
-          </Button>
-        </nav>
-      )}
+      <Pagination
+        page={page}
+        totalPages={auctionsQuery.data?.totalPages ?? 0}
+        onChange={setPage}
+        label="صفحات لوحة التسوية"
+      />
     </section>
   )
 }

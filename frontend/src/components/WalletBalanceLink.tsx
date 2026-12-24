@@ -6,15 +6,7 @@ import { queryKeys } from '../api/queryKeys'
 import { useAuth } from '../auth/useAuth'
 import { formatMoney } from '../lib/format'
 
-export function WalletBalanceLink({
-  active = false,
-  compact = false,
-  className = '',
-}: {
-  active?: boolean
-  compact?: boolean
-  className?: string
-}) {
+export function WalletBalanceLink({ active = false }: { active?: boolean }) {
   const { isAuthenticated } = useAuth()
   const walletQuery = useQuery({
     queryKey: queryKeys.wallet.detail,
@@ -30,23 +22,19 @@ export function WalletBalanceLink({
       ? '—'
       : formatMoney(walletQuery.data.availableBalance)
 
-  // AppLayout shrinks navbar gaps below lg; keep the balance pill visible at every breakpoint.
   return (
     <Link
       to="/wallet"
       aria-current={active ? 'page' : undefined}
-      className={`inline-flex items-center gap-1.5 border-b-2 py-1 text-small font-medium transition-colors duration-150 ${active ? 'border-accent text-accent' : 'border-transparent text-accent hover:text-accent-hover'} ${className}`}
-      data-testid={compact ? 'mobile-header-wallet-link' : 'header-wallet-link'}
+      aria-label={`المحفظة، الرصيد المتاح ${balance}`}
+      className="inline-flex h-10 items-center gap-2 rounded-control border border-navy-3 bg-navy-2 px-3 text-[13px] font-medium text-white transition-colors duration-150 hover:border-gold"
+      data-testid="header-wallet-link"
       title="عرض المحفظة"
     >
-      <Wallet aria-hidden="true" size={18} strokeWidth={1.75} />
-      {!compact && 'المحفظة'}
-      <span
-        className="inline-flex items-center rounded-chip border border-border bg-surface-2 px-2 py-0.5 text-caption font-medium tabular text-text-muted"
-        data-testid={compact ? 'mobile-header-wallet-balance' : 'header-wallet-balance'}
-      >
-        <bdi>{balance}</bdi>
-      </span>
+      <Wallet aria-hidden="true" size={17} strokeWidth={1.75} className="text-gold" />
+      <bdi className="tabular" data-testid="header-wallet-balance">
+        {balance}
+      </bdi>
     </Link>
   )
 }

@@ -13,7 +13,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     <div
       ref={ref}
-      className={`rounded-card border border-border bg-surface ${padded ? 'p-5 sm:p-6' : ''} ${interactive ? 'transition-colors duration-150 hover:border-border-strong hover:bg-surface-2' : ''} ${className}`}
+      className={`rounded-card border border-border bg-surface shadow-card ${padded ? 'p-5 sm:p-6' : ''} ${interactive ? 'transition duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift' : ''} ${className}`}
       {...props}
     >
       {children}
