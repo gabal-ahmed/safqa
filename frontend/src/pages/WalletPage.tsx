@@ -26,32 +26,36 @@ function TransactionRow({ transaction }: { transaction: WalletTransactionRespons
     <li
       role="row"
       data-testid="wallet-transaction-row"
-      className={`rounded-card border border-border bg-surface p-3 transition-colors duration-150 hover:bg-surface-2 md:grid md:items-center md:gap-3 md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:bg-transparent md:p-0 md:px-4 md:py-3 ${transactionColumns}`}
+      className={`rounded-card border border-border bg-surface p-3.5 transition-colors duration-150 hover:bg-surface-2 md:grid md:items-center md:gap-3 md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:bg-transparent md:px-4 md:py-3 ${transactionColumns}`}
     >
-      <div role="cell" className="min-w-0 text-small font-medium text-text">
-        <p>
-          {transactionTypeLabels[transaction.type]}
-          {direction === 'neutral' && (
-            <span className="ms-2 text-caption font-normal text-text-muted">لا تغيّر الرصيد</span>
-          )}
-        </p>
-        {transaction.description && (
-          <p className="mt-0.5 truncate text-caption text-text-muted">
-            <bdi>{transaction.description}</bdi>
+      <div className="flex items-start justify-between gap-3 md:contents">
+        <div role="cell" className="min-w-0 text-small font-medium text-text">
+          <p>
+            {transactionTypeLabels[transaction.type]}
+            {direction === 'neutral' && (
+              <span className="ms-2 text-caption font-normal text-text-muted">لا تغيّر الرصيد</span>
+            )}
           </p>
-        )}
+          {transaction.description && (
+            <p className="mt-0.5 truncate text-caption text-text-muted">
+              <bdi>{transaction.description}</bdi>
+            </p>
+          )}
+        </div>
+        <div role="cell" className="shrink-0 text-small md:shrink">
+          <bdi className={transactionAmountClasses(transaction.type)}>
+            {sign}
+            {formatMoney(transaction.amount)}
+          </bdi>
+        </div>
       </div>
-      <div role="cell" className="text-small">
-        <bdi className={transactionAmountClasses(transaction.type)}>
-          {sign}
-          {formatMoney(transaction.amount)}
-        </bdi>
-      </div>
-      <div role="cell" className="min-w-0 text-caption text-text-muted">
-        <bdi>#{formatCount(transaction.referenceId)}</bdi>
-      </div>
-      <div role="cell" className="text-caption text-text-muted tabular">
-        <bdi>{formatDateTime(transaction.createdAt)}</bdi>
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 md:contents">
+        <div role="cell" className="min-w-0 text-caption text-text-muted">
+          <bdi>#{formatCount(transaction.referenceId)}</bdi>
+        </div>
+        <div role="cell" className="text-caption text-text-muted tabular">
+          <bdi>{formatDateTime(transaction.createdAt)}</bdi>
+        </div>
       </div>
     </li>
   )
@@ -114,7 +118,7 @@ export function WalletPage() {
           ) : walletQuery.isError || !walletQuery.data ? (
             <p className="mt-3 text-h2 text-text-muted">—</p>
           ) : (
-            <p className="mt-1 text-[36px] leading-none" data-testid="wallet-available">
+            <p className="mt-1 text-[26px] leading-none sm:text-[36px]" data-testid="wallet-available">
               <Price>{formatMoney(walletQuery.data.availableBalance)}</Price>
             </p>
           )}
@@ -127,7 +131,7 @@ export function WalletPage() {
           ) : walletQuery.isError || !walletQuery.data ? (
             <p className="mt-3 text-h2 text-text-muted">—</p>
           ) : (
-            <p className="mt-1 text-[36px] leading-none" data-testid="wallet-held">
+            <p className="mt-1 text-[26px] leading-none sm:text-[36px]" data-testid="wallet-held">
               <Price tone="text">{formatMoney(walletQuery.data.heldBalance)}</Price>
             </p>
           )}

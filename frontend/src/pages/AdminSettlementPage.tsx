@@ -17,6 +17,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useNow } from '../hooks/useNow'
+import { auctionStatusLabels } from '../lib/auction'
 import { categoryLabel } from '../lib/categories'
 import { formatCount, formatDateTime, formatMoney } from '../lib/format'
 
@@ -67,7 +68,7 @@ export function AdminSettlementPage() {
             راجع كل المزادات، واستخدم التسوية اليدوية للمزادات المنتهية التي لم تُسوَّ تلقائياً.
           </p>
         </div>
-        <div className="w-full max-w-56">
+        <div className="w-full sm:max-w-56">
           <Select
             label="تصفية حسب الحالة"
             value={status}
@@ -80,7 +81,7 @@ export function AdminSettlementPage() {
             <option value="">كل الحالات</option>
             {statuses.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {auctionStatusLabels[item]}
               </option>
             ))}
           </Select>
@@ -113,32 +114,34 @@ export function AdminSettlementPage() {
             return (
               <li key={auction.id} data-testid="admin-auction-row">
                 <Card className="p-4">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <ProductImage
-                      src={auction.images?.[0]}
-                      alt={auction.productTitle}
-                      className="!h-20 !w-28"
-                      radius="thumb"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-small font-bold text-text">
-                          {auction.productTitle}
-                        </h2>
-                        <AuctionStatusBadge status={auction.status} />
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                    <div className="flex items-start gap-3 sm:contents">
+                      <ProductImage
+                        src={auction.images?.[0]}
+                        alt={auction.productTitle}
+                        className="!h-20 !w-24 shrink-0 sm:!w-28"
+                        radius="thumb"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="truncate text-small font-bold text-text">
+                            {auction.productTitle}
+                          </h2>
+                          <AuctionStatusBadge status={auction.status} />
+                        </div>
+                        <p className="mt-1 text-caption text-text-muted">
+                          #{formatCount(auction.id)} · {categoryLabel(auction.productCategory)} · البائع:{' '}
+                          <bdi>{auction.sellerName}</bdi>
+                        </p>
+                        <p className="mt-1 text-caption text-text-muted">
+                          الانتهاء: <bdi>{formatDateTime(auction.endTime)}</bdi> · المزايدات:{' '}
+                          <bdi className="tabular">{formatCount(auction.bidCount)}</bdi> · الفائز:{' '}
+                          <bdi>{auction.winnerName ?? '—'}</bdi>
+                        </p>
                       </div>
-                      <p className="mt-1 text-caption text-text-muted">
-                        #{formatCount(auction.id)} · {categoryLabel(auction.productCategory)} · البائع:{' '}
-                        <bdi>{auction.sellerName}</bdi>
-                      </p>
-                      <p className="mt-1 text-caption text-text-muted">
-                        الانتهاء: <bdi>{formatDateTime(auction.endTime)}</bdi> · المزايدات:{' '}
-                        <bdi className="tabular">{formatCount(auction.bidCount)}</bdi> · الفائز:{' '}
-                        <bdi>{auction.winnerName ?? '—'}</bdi>
-                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="text-end">
+                    <div className="flex w-full items-center justify-between gap-3 border-t border-border pt-3 sm:w-auto sm:border-t-0 sm:pt-0">
+                      <div className="sm:text-end">
                         <p className="text-caption text-text-muted">السعر النهائي</p>
                         <Price className="text-small font-bold">{formatMoney(auction.currentPrice)}</Price>
                       </div>

@@ -33,4 +33,10 @@ export const walletApi = {
       throw error
     }
   },
+
+  holdDeposit(auctionId: number): Promise<DepositHoldResponse> {
+    return apiClient
+      .post<DepositHoldResponse>(`/wallet/auctions/${auctionId}/deposit`)
+      .then((response) => response.data)
+  },
 }

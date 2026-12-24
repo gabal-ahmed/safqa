@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Plus, UserRound, X } from 'lucide-react'
+import { ChevronDown, Gavel, LayoutDashboard, LogOut, Menu, Plus, UserRound, Wallet, X } from 'lucide-react'
 import type { OutbidNotificationDto } from '../api/types/realtime'
 import { useAuth } from '../auth/useAuth'
 import { useOutbidNotifications } from '../hooks/useOutbidNotifications'
@@ -105,13 +105,18 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="sticky top-0 z-40 h-16 border-b border-border bg-bg/90 backdrop-blur">
-        <div className="page-shell flex h-16 items-center gap-3 lg:gap-4">
-          <Link to="/" onClick={closeMenus} className="text-[26px] font-extrabold text-accent">
-            صفقة
+        <div className="page-shell flex h-16 items-center justify-between gap-4 lg:gap-6">
+          <Link to="/" onClick={closeMenus} className="flex shrink-0 items-center gap-2.5">
+            <img
+              src="/safqaM.jpeg"
+              alt="صفقة"
+              className="h-10 w-auto rounded-md object-contain"
+            />
+            <span className="text-[26px] font-extrabold text-accent">صفقة</span>
           </Link>
 
           <nav
-            className="hidden items-center gap-3 md:flex lg:gap-5"
+            className="hidden items-center justify-evenly gap-3 md:flex md:flex-1 lg:gap-6"
             aria-label="التنقل الرئيسي"
             onClick={closeMenus}
           >
@@ -155,7 +160,12 @@ export function AppLayout() {
             )}
           </nav>
 
-          <span className="flex-1" />
+          <div className="flex shrink-0 items-center gap-3 lg:gap-4">
+          {isAuthenticated && (
+            <div className="md:hidden">
+              <WalletBalanceLink active={walletActive} compact />
+            </div>
+          )}
           <ConnectionIndicator connected={connected} />
 
           {isAuthenticated ? (
@@ -255,6 +265,7 @@ export function AppLayout() {
               <Menu aria-hidden="true" size={20} strokeWidth={1.75} />
             )}
           </button>
+          </div>
         </div>
 
         {mobileOpen && (
@@ -321,11 +332,136 @@ export function AppLayout() {
         )}
       </header>
 
-      <main className={isAuthPage ? 'auth-glow min-h-[calc(100vh-64px)]' : 'min-h-[calc(100vh-64px)]'}>
-        <div className="page-shell py-8">
+      <main className={isAuthPage ? 'auth-glow flex min-h-[calc(100vh-64px)] flex-col' : 'flex min-h-[calc(100vh-64px)] flex-col'}>
+        <div className="page-shell flex-1 py-4 pb-8 sm:py-8">
           <Outlet />
         </div>
+
+        <footer className="mt-auto border-t border-border bg-surface/60 pb-20 md:pb-0">
+          <div className="page-shell flex flex-col items-center gap-4 py-6 text-center md:flex-row md:justify-between md:text-start">
+            <div className="flex flex-col items-center gap-1 md:items-start">
+              <div className="flex items-center gap-2">
+                <img
+                  src="/safqaM.jpeg"
+                  alt="صفقة"
+                  className="h-7 w-auto rounded object-contain"
+                />
+                <span className="text-[18px] font-extrabold text-accent">منصة صفقة (Safqa)</span>
+              </div>
+              <p className="text-caption text-text-muted">
+                منصة المزادات التفاعلية اللحظية &bull; جميع الحقوق محفوظة &copy; {new Date().getFullYear()}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 md:items-end">
+              <p className="text-caption font-semibold text-text-muted">فريق التطوير</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
+                {[
+                  'إسلام أحمد رمضان',
+                  'أحمد جبل',
+                  'محمد هيثم',
+                  'عبد الفتاح',
+                  'باهر',
+                ].map((name) => (
+                  <span
+                    key={name}
+                    className="rounded-chip border border-border-strong bg-surface-2 px-3 py-1 text-caption font-medium text-text"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </footer>
       </main>
+
+      <nav
+        aria-label="التنقل السريع للموبايل"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/95 backdrop-blur md:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="flex h-16 items-center justify-around px-1">
+          <Link
+            to="/"
+            onClick={closeMenus}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+              auctionsActive ? 'text-accent' : 'text-text-muted'
+            }`}
+          >
+            <Gavel aria-hidden="true" size={19} strokeWidth={1.75} />
+            <span className="truncate">المزادات</span>
+          </Link>
+
+          {isAuthenticated ? (
+            <>
+              <Link
+                to="/wallet"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  walletActive ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <Wallet aria-hidden="true" size={19} strokeWidth={1.75} />
+                <span className="truncate">المحفظة</span>
+              </Link>
+              <Link
+                to="/auctions/new"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  location.pathname === '/auctions/new' ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <Plus aria-hidden="true" size={19} strokeWidth={2} />
+                <span className="truncate">إنشاء</span>
+              </Link>
+              <Link
+                to="/my-auctions"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  location.pathname === '/my-auctions' ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <LayoutDashboard aria-hidden="true" size={19} strokeWidth={1.75} />
+                <span className="truncate">مزاداتي</span>
+              </Link>
+              <Link
+                to="/account"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  accountActive ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <UserRound aria-hidden="true" size={19} strokeWidth={1.75} />
+                <span className="truncate">حسابي</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  location.pathname === '/login' ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <UserRound aria-hidden="true" size={19} strokeWidth={1.75} />
+                <span className="truncate">دخول</span>
+              </Link>
+              <Link
+                to="/register"
+                onClick={closeMenus}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium transition-colors ${
+                  location.pathname === '/register' ? 'text-accent' : 'text-text-muted'
+                }`}
+              >
+                <Plus aria-hidden="true" size={19} strokeWidth={1.75} />
+                <span className="truncate">حساب جديد</span>
+              </Link>
+            </>
+          )}
+        </div>
+      </nav>
     </div>
   )
 }

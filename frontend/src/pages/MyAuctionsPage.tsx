@@ -12,7 +12,7 @@ import { formatCount } from '../lib/format'
 
 const PAGE_SIZE = 12
 const gridClass =
-  'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))] sm:gap-[22px]'
+  'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-[22px] lg:grid-cols-3 xl:grid-cols-4'
 
 export function MyAuctionsPage() {
   const queryClient = useQueryClient()
@@ -47,8 +47,8 @@ export function MyAuctionsPage() {
           <h1 className="text-h1 font-bold text-text">مزاداتي</h1>
           <p className="mt-1 text-small text-text-muted">تابع مزاداتك المنتشرة وألغِ ما لم يبدأ بالمزايدة.</p>
         </div>
-        <Link to="/auctions/new">
-          <Button data-testid="create-auction-link">
+        <Link to="/auctions/new" className="w-full sm:w-auto">
+          <Button data-testid="create-auction-link" className="w-full sm:w-auto">
             <Plus aria-hidden="true" size={18} strokeWidth={1.75} />
             إنشاء مزاد
           </Button>

@@ -144,13 +144,13 @@ export function AuctionDetailPage() {
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:min-w-0 lg:flex-[1.25_1_0%] lg:flex-col lg:gap-5">
           <Card
             padded={false}
             className="order-1 min-w-0 overflow-hidden"
           >
-            <Gallery images={auction.images ?? []} alt={auction.productTitle} className="p-4" />
+            <Gallery images={auction.images ?? []} alt={auction.productTitle} className="p-2.5 sm:p-4" />
           </Card>
 
           <Card className="order-3 min-w-0">
@@ -163,12 +163,12 @@ export function AuctionDetailPage() {
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
           <Card className="order-2 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="min-w-0 text-[28px] font-bold text-text">{auction.productTitle}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <h1 className="min-w-0 text-[22px] font-bold leading-snug text-text sm:text-[28px]">{auction.productTitle}</h1>
               <AuctionStatusBadge status={auction.status} />
             </div>
 
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-small text-text-muted">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-small text-text-muted sm:gap-x-5">
               <p>
                 البائع: <bdi className="text-text">{auction.sellerName}</bdi>
               </p>
@@ -180,12 +180,12 @@ export function AuctionDetailPage() {
               </p>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4 sm:mt-5">
               <Countdown endTime={auction.endTime} now={now} />
             </div>
 
-            <p className="mt-5 text-caption text-text-muted">السعر الحالي</p>
-            <p className="mt-1 text-[40px] font-extrabold leading-tight" data-testid="current-price">
+            <p className="mt-4 text-caption text-text-muted sm:mt-5">السعر الحالي</p>
+            <p className="mt-1 text-[28px] font-extrabold leading-tight sm:text-[40px]" data-testid="current-price">
               <PriceFlash value={auction.currentPrice}>{formatMoney(auction.currentPrice)}</PriceFlash>
             </p>
             <p className="mt-1 text-caption text-text-muted">

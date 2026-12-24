@@ -4,6 +4,7 @@ export const fallbackCategories = [
   'Photography',
   'Home & Decor',
   'Watches',
+  'Real Estate',
   'Test',
   'Other',
 ]
@@ -14,6 +15,7 @@ const labels: Record<string, string> = {
   Photography: 'تصوير',
   'Home & Decor': 'المنزل والديكور',
   Watches: 'ساعات',
+  'Real Estate': 'عقارات',
   Test: 'اختبار',
   Other: 'أخرى',
 }

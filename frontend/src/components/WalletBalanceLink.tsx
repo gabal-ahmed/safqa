@@ -8,9 +8,11 @@ import { formatMoney } from '../lib/format'
 
 export function WalletBalanceLink({
   active = false,
+  compact = false,
   className = '',
 }: {
   active?: boolean
+  compact?: boolean
   className?: string
 }) {
   const { isAuthenticated } = useAuth()
@@ -34,14 +36,14 @@ export function WalletBalanceLink({
       to="/wallet"
       aria-current={active ? 'page' : undefined}
       className={`inline-flex items-center gap-1.5 border-b-2 py-1 text-small font-medium transition-colors duration-150 ${active ? 'border-accent text-accent' : 'border-transparent text-accent hover:text-accent-hover'} ${className}`}
-      data-testid="header-wallet-link"
+      data-testid={compact ? 'mobile-header-wallet-link' : 'header-wallet-link'}
       title="عرض المحفظة"
     >
       <Wallet aria-hidden="true" size={18} strokeWidth={1.75} />
-      المحفظة
+      {!compact && 'المحفظة'}
       <span
         className="inline-flex items-center rounded-chip border border-border bg-surface-2 px-2 py-0.5 text-caption font-medium tabular text-text-muted"
-        data-testid="header-wallet-balance"
+        data-testid={compact ? 'mobile-header-wallet-balance' : 'header-wallet-balance'}
       >
         <bdi>{balance}</bdi>
       </span>

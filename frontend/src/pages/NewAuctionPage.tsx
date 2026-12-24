@@ -286,7 +286,7 @@ export function NewAuctionPage() {
               value={depositAmount}
               onChange={(event) => setDepositAmount(event.target.value)}
             />
-            <div />
+            <div className="hidden sm:block" />
             <Input
               label="وقت البداية"
               type="datetime-local"
@@ -313,9 +313,9 @@ export function NewAuctionPage() {
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <Link to="/my-auctions">
-              <Button as="span" variant="secondary">
+          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Link to="/my-auctions" className="w-full sm:w-auto">
+              <Button as="span" variant="secondary" className="w-full sm:w-auto">
                 إلغاء
               </Button>
             </Link>
@@ -324,6 +324,7 @@ export function NewAuctionPage() {
               loading={auctionMutation.isPending}
               disabled={products.length === 0}
               data-testid="submit-auction"
+              className="w-full sm:w-auto"
             >
               إنشاء المزاد
             </Button>

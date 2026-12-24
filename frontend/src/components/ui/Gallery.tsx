@@ -20,7 +20,7 @@ export function Gallery({
   return (
     <div className={`space-y-3 ${className}`}>
       <ProductImage src={visible[selected]} alt={alt} aspectRatio="4 / 3" />
-      <div className="flex flex-wrap gap-2">
+      <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {visible.map((image, index) => (
           <button
             key={`${image}-${index}`}
@@ -28,7 +28,7 @@ export function Gallery({
             onClick={() => setSelected(index)}
             aria-label={`عرض الصورة ${index + 1}`}
             aria-pressed={selected === index}
-            className={`h-[84px] w-[112px] overflow-hidden rounded-xl border transition-colors duration-150 ${
+            className={`h-16 w-20 shrink-0 overflow-hidden rounded-xl border transition-colors duration-150 sm:h-[84px] sm:w-[112px] ${
               selected === index ? 'border-accent' : 'border-border hover:border-border-strong'
             }`}
           >
