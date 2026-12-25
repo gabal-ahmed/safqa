@@ -32,6 +32,8 @@ This wipes the hosted database. Auctions end within days, so run it shortly befo
 API_BASE=https://safqa-api-nine.vercel.app/api/v1 DEMO_DATABASE_URL='postgresql://...' DEMO_ADMIN_PASSWORD='...' node frontend/scripts/seed-demo.mjs
 ```
 
+To add the extra property and mixed listings to a database that is already in use, without deleting anything, run `DEMO_DATABASE_URL=... node frontend/scripts/add-demo-listings.mjs`. `seed-demo.mjs` already includes them.
+
 ## Limits
 
 The API stops after 5 idle minutes; the next visit takes about 12 seconds, and auctions that ended meanwhile are settled then. Uploads above 4.5 MB are rejected by Vercel.

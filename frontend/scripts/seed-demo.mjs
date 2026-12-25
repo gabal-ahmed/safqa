@@ -17,6 +17,7 @@ import { readdirSync } from 'node:fs'
 import { devNull } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { extraActive, extraScheduled } from './demo-extra-listings.mjs'
 
 const API_BASE = (process.env.API_BASE || 'http://127.0.0.1:8081/api/v1').replace(/\/+$/, '')
 const DATABASE_URL = process.env.DEMO_DATABASE_URL
@@ -265,11 +266,11 @@ function simulate() {
     const end = NOW - row[7] * DAY
     addAuction(row, status, end - 2 * DAY, end, row[9])
   }
-  for (const row of active) {
+  for (const row of [...active, ...extraActive]) {
     const end = NOW + row[7] * HOUR
-    addAuction(row, 'ACTIVE', Math.max(NOW - 5 * DAY, end - 7 * DAY), end)
+    addAuction(row, 'ACTIVE', Math.max(NOW - 5 * DAY, Math.min(end - 7 * DAY, NOW - 36 * HOUR)), end)
   }
-  for (const row of scheduled) {
+  for (const row of [...scheduled, ...extraScheduled]) {
     const start = NOW + row[7] * HOUR
     addAuction(row, 'SCHEDULED', start, start + 2 * DAY)
     auctions.at(-1).created = NOW - 6 * HOUR
@@ -288,7 +289,10 @@ function simulate() {
     if (owner.key === 'late') {
       opening = -lowest + 500 // Enough for the deposit only, so the payment stays pending.
     } else if (crowd.includes(owner)) {
-      opening = Math.ceil((-lowest + 60_000) / 10_000) * 10_000
+      // Enough to also pay for the running auctions this bidder leads.
+      const owed = auctions.filter((a) => a.status === 'ACTIVE' && a.winner === owner)
+        .reduce((sum, a) => sum + a.price - a.deposit, 0)
+      opening = Math.ceil((-lowest + owed + 60_000) / 10_000) * 10_000
     }
     if (opening > 0) {
       const time = NOW - owner.joined * DAY + 2 * HOUR
