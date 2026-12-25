@@ -184,7 +184,11 @@ export function AuctionDetailPage() {
             {!showResult && (
               <div className="mt-4 sm:mt-5">
                 <p className="mb-1.5 text-small text-text-muted">
-                  {scheduled ? 'يبدأ المزاد خلال' : 'ينتهي المزاد خلال'}
+                  {countdownExpired
+                    ? 'انتهى وقت المزاد، جارٍ إعلان النتيجة'
+                    : scheduled
+                      ? 'يبدأ المزاد خلال'
+                      : 'ينتهي المزاد خلال'}
                 </p>
                 <Countdown endTime={scheduled ? auction.startTime : auction.endTime} now={now} />
               </div>
@@ -205,7 +209,7 @@ export function AuctionDetailPage() {
               {showResult ? (
                 <AuctionResultBanner auction={auction} />
               ) : (
-                <BidForm auction={auction} hasBids={hasBids} />
+                <BidForm auction={auction} hasBids={hasBids} expired={countdownExpired} />
               )}
             </div>
           </Card>

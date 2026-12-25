@@ -14,7 +14,8 @@ function TimeChip({ auction }: { auction: AuctionResponse }) {
   if (!scheduled && auction.status !== 'ACTIVE') return null
 
   const { label, seconds } = compactRemaining(scheduled ? auction.startTime : auction.endTime, now)
-  const urgent = !scheduled && seconds < 3_600
+  const ended = !scheduled && seconds === 0
+  const urgent = !scheduled && !ended && seconds < 3_600
 
   return (
     <span
@@ -23,7 +24,13 @@ function TimeChip({ auction }: { auction: AuctionResponse }) {
       }`}
     >
       <Clock3 aria-hidden="true" size={14} strokeWidth={2} />
-      {scheduled ? 'يبدأ خلال' : 'متبقي'} <bdi className="tabular">{label}</bdi>
+      {ended ? (
+        'انتهى الوقت'
+      ) : (
+        <>
+          {scheduled ? 'يبدأ خلال' : 'متبقي'} <bdi className="tabular">{label}</bdi>
+        </>
+      )}
     </span>
   )
 }

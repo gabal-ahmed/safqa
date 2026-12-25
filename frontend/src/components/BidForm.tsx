@@ -30,7 +30,16 @@ function bidError(error: unknown): BidMessage {
   return { text, tone: text.includes(highestBidderMessage) ? 'info' : 'error' }
 }
 
-export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBids: boolean }) {
+export function BidForm({
+  auction,
+  hasBids,
+  expired,
+}: {
+  auction: AuctionResponse
+  hasBids: boolean
+  /** The end time has passed, even if the server has not settled the auction yet. */
+  expired: boolean
+}) {
   const { isAuthenticated, user } = useAuth()
   const queryClient = useQueryClient()
 
@@ -76,7 +85,7 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
   }
 
   const isSeller = user?.userId === auction.sellerId
-  const isClosed = auction.status !== 'ACTIVE'
+  const isClosed = expired || auction.status !== 'ACTIVE'
   const busy = walletQuery.isPending || depositQuery.isPending
 
   const refreshAfterMutation = () => {
@@ -147,13 +156,15 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
     )
   }
 
-  const disabledReason = isClosed
-    ? 'المزاد ليس نشطاً للمزايدة حالياً.'
-    : isSeller
-      ? 'لا يمكنك المزايدة على مزادك الخاص.'
-      : needsTopUp
-        ? 'اشحن رصيدك أولاً'
-        : null
+  const disabledReason = expired
+    ? 'انتهى وقت المزاد، ولا يمكن المزايدة أو حجز التأمين.'
+    : isClosed
+      ? 'المزاد ليس نشطاً للمزايدة حالياً.'
+      : isSeller
+        ? 'لا يمكنك المزايدة على مزادك الخاص.'
+        : needsTopUp
+          ? 'اشحن رصيدك أولاً'
+          : null
 
   const submitDisabled =
     bidMutation.isPending ||
@@ -198,7 +209,7 @@ export function BidForm({ auction, hasBids }: { auction: AuctionResponse; hasBid
         </p>
       )}
 
-      {needsTopUp && (
+      {needsTopUp && !expired && (
         <div className="rounded-card border border-danger-line bg-danger-soft p-3" data-testid="topup-required">
           <p className="text-small font-semibold text-danger">اشحن رصيدك أولاً</p>
           <form onSubmit={handleTopUp} noValidate className="mt-2 flex flex-wrap gap-2">

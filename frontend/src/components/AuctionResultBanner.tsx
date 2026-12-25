@@ -78,7 +78,7 @@ export function AuctionResultBanner({ auction }: { auction: AuctionResponse }) {
       </dl>
       {auction.status === 'PENDING_PAYMENT' && (
         <p className="mt-3 text-caption text-text-muted">
-          سيُحدَّث المزاد تلقائياً عند اكتمال تسوية الدفع.
+          رصيد الفائز لا يكفي لسداد المبلغ المتبقي. بعد شحن المحفظة تُكمل الإدارة التسوية.
         </p>
       )}
     </div>

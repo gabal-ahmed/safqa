@@ -113,12 +113,12 @@ public class AuctionService {
         return getActiveAuctions(pageable, null);
     }
 
-    /** جلب المزادات النشطة مع Pagination وتصفية اختيارية حسب الفئة. */
+    /** جلب المزادات النشطة التي لم ينتهِ وقتها (حتى قبل تسويتها) مع Pagination وتصفية اختيارية حسب الفئة. */
     @Transactional(readOnly = true)
     public Page<AuctionResponse> getActiveAuctions(Pageable pageable, String category) {
         String normalizedCategory = normalizeCategory(category);
         return toResponsePage(auctionRepository.findActiveWithAssociations(
-                AuctionStatus.ACTIVE, normalizedCategory, pageable));
+                AuctionStatus.ACTIVE, LocalDateTime.now(), normalizedCategory, pageable));
     }
 
     /** جلب تفاصيل مزاد معين بالمعرف مع كل الحقول المطلوبة للواجهة. */

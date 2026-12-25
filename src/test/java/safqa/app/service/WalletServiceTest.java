@@ -16,6 +16,7 @@ import safqa.app.enums.AuctionStatus;
 import safqa.app.enums.HoldStatus;
 import safqa.app.enums.Role;
 import safqa.app.enums.TransactionType;
+import safqa.app.exception.AuctionClosedException;
 import safqa.app.exception.InsufficientBalanceException;
 import safqa.app.exception.ResourceNotFoundException;
 import safqa.app.mapper.WalletMapper;
@@ -23,6 +24,7 @@ import safqa.app.model.*;
 import safqa.app.repository.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +88,7 @@ class WalletServiceTest {
                 .minBidIncrement(new BigDecimal("50.00"))
                 .status(AuctionStatus.ACTIVE)
                 .winner(buyer)
+                .endTime(LocalDateTime.now().plusHours(1))
                 .build();
     }
 
@@ -143,6 +146,18 @@ class WalletServiceTest {
 
         assertThatThrownBy(() -> walletService.holdDeposit(1L, 100L))
                 .isInstanceOf(InsufficientBalanceException.class);
+    }
+
+    @Test
+    @DisplayName("رفض حجز التأمين بعد انتهاء وقت المزاد حتى لو لم تتم تسويته بعد")
+    void testHoldDepositAfterEndTime() {
+        auction.setEndTime(LocalDateTime.now().minusSeconds(1));
+        when(auctionRepository.findById(100L)).thenReturn(Optional.of(auction));
+
+        assertThatThrownBy(() -> walletService.holdDeposit(1L, 100L))
+                .isInstanceOf(AuctionClosedException.class);
+        verify(walletRepository, never()).save(any());
+        verify(depositHoldRepository, never()).save(any());
     }
 
     @Test

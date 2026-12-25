@@ -107,12 +107,13 @@ Spring Boot API (port 8081 in dev)
 SCHEDULED --(start time reached, scheduler activation)--> ACTIVE
 ACTIVE    --(bid in final 10s)--------------------------> ACTIVE (endTime extended)
 ACTIVE    --(end time reached, scheduler settlement)---> COMPLETED
-ACTIVE    --(winner balance insufficient)--------------> PENDING_PAYMENT (intended)
+ACTIVE    --(winner balance insufficient)--------------> PENDING_PAYMENT (losing deposits released)
+PENDING_PAYMENT --(winner tops up, admin settles)------> COMPLETED
 ACTIVE/SCHEDULED --(seller/admin cancel)---------------> CANCELLED
 ACTIVE    --(late bid writes ENDED, then rolls back)---> ACTIVE (known issue F5)
 ```
 
-`ENDED` is part of the enum and can be written by some paths, but the stable settled state used by the UI is `COMPLETED`. `PENDING_PAYMENT` is currently not reliable because of known issue `F2`. The statuses are defined in `src/main/java/safqa/app/enums/AuctionStatus.java`.
+`ENDED` is part of the enum and can be written by some paths, but the stable settled state used by the UI is `COMPLETED`. `PENDING_PAYMENT` keeps the winner's deposit held until an admin settles again; the scheduler does not retry it. The statuses are defined in `src/main/java/safqa/app/enums/AuctionStatus.java`.
 
 ## Money rules
 

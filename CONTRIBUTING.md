@@ -55,6 +55,6 @@ Start with the top-priority items in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md
 3. **Close the anti-sniping race (`C1`):** re-check the end time under the auction lock after extension and before settlement marks a winner.
 4. **Close the cancel/settlement race (`C2`):** use the same Redis auction lock for cancellation and settlement, or add a database state guard.
 5. **Fix lock safety (`C3`/`C4`):** renew or shorten the Redisson lease and make the JVM-local fallback fail loudly instead of silently.
-6. **Fix deposit holds (`F1`) and `PENDING_PAYMENT` (`F2`):** make hold creation idempotent and persist the insufficient-balance state with a deterministic recovery path.
+6. **Fix deposit holds (`F1`):** make hold creation idempotent.
 7. **Repair realtime routing (`A4`, `A1`):** align the WebSocket principal with the user id used in `/topic/users/{id}/outbid`, protect private queues, and classify status frames correctly.
 8. **Add deployment and test coverage (`S15`, `T1`–`T3`):** add a Dockerfile/Compose setup, frontend unit tests, and focused HTTP/STOMP integration tests; add rate limiting on login, register, bid, and upload once the basics are covered.

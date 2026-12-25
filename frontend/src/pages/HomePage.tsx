@@ -11,6 +11,7 @@ import { AuctionCard } from '../components/AuctionCard'
 import { Pagination } from '../components/Pagination'
 import { EmptyState, ErrorState, PriceFlash, ProductImage, Skeleton } from '../components/ui'
 import { useActiveAuctionEvents } from '../hooks/useActiveAuctionEvents'
+import { useRefetchWhenEnded } from '../hooks/useRefetchWhenEnded'
 import { useNow } from '../hooks/useNow'
 import { categoryLabel, INTERNAL_CATEGORY } from '../lib/categories'
 import { compactRemaining } from '../lib/countdown'
@@ -93,6 +94,8 @@ export function HomePage() {
   })
 
   useActiveAuctionEvents()
+  useRefetchWhenEnded(data?.content)
+  useRefetchWhenEnded(closingQuery.data?.content)
 
   const visibleAuctions =
     data?.content.filter((auction) => auction.productTitle.toLocaleLowerCase().includes(query)) ?? []

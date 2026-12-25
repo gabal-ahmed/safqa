@@ -56,7 +56,10 @@ export function AdminSettlementPage() {
         queryClient.invalidateQueries({ queryKey: queryKeys.auctions.detail(result.auctionId) }),
       ])
     },
-    onError: (error) => setMessage(getErrorMessage(error)),
+    onError: (error) => {
+      setMessage(getErrorMessage(error))
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auctions.allPrefix })
+    },
   })
 
   const auctions = auctionsQuery.data?.content ?? []

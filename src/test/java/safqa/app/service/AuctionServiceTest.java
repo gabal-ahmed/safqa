@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -181,7 +182,7 @@ class AuctionServiceTest {
         Page<Auction> page = new PageImpl<>(List.of(auction));
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(auctionRepository.findActiveWithAssociations(AuctionStatus.ACTIVE, null, pageable)).thenReturn(page);
+        when(auctionRepository.findActiveWithAssociations(eq(AuctionStatus.ACTIVE), any(LocalDateTime.class), isNull(), eq(pageable))).thenReturn(page);
         when(bidRepository.countByAuctionIds(any())).thenReturn(List.of());
         when(productRepository.findImagesByProductIds(any())).thenReturn(List.of());
 
@@ -189,7 +190,7 @@ class AuctionServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getContent().get(0).getId()).isEqualTo(100L);
-        verify(auctionRepository).findActiveWithAssociations(AuctionStatus.ACTIVE, null, pageable);
+        verify(auctionRepository).findActiveWithAssociations(eq(AuctionStatus.ACTIVE), any(LocalDateTime.class), isNull(), eq(pageable));
     }
 
     @Test
@@ -288,7 +289,7 @@ class AuctionServiceTest {
                 .status(AuctionStatus.ACTIVE)
                 .build();
 
-        when(auctionRepository.findActiveWithAssociations(AuctionStatus.ACTIVE, "تحف", pageable))
+        when(auctionRepository.findActiveWithAssociations(eq(AuctionStatus.ACTIVE), any(LocalDateTime.class), eq("تحف"), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(auction)));
         when(bidRepository.countByAuctionIds(any())).thenReturn(List.of());
         when(productRepository.findImagesByProductIds(any())).thenReturn(List.of());
@@ -297,7 +298,7 @@ class AuctionServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getContent().get(0).getProductCategory()).isEqualTo("تحف");
-        verify(auctionRepository).findActiveWithAssociations(AuctionStatus.ACTIVE, "تحف", pageable);
+        verify(auctionRepository).findActiveWithAssociations(eq(AuctionStatus.ACTIVE), any(LocalDateTime.class), eq("تحف"), eq(pageable));
     }
 
     @Test

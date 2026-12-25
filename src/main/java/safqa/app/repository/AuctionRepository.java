@@ -57,12 +57,13 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
             "LEFT JOIN FETCH a.product p " +
             "LEFT JOIN FETCH a.seller " +
             "LEFT JOIN FETCH a.winner " +
-            "WHERE a.status = :status AND (:category IS NULL OR p.category = :category)",
+            "WHERE a.status = :status AND a.endTime > :now AND (:category IS NULL OR p.category = :category)",
             countQuery = "SELECT COUNT(a) FROM Auction a " +
                     "LEFT JOIN a.product p " +
-                    "WHERE a.status = :status AND (:category IS NULL OR p.category = :category)")
+                    "WHERE a.status = :status AND a.endTime > :now AND (:category IS NULL OR p.category = :category)")
     Page<Auction> findActiveWithAssociations(
             @Param("status") AuctionStatus status,
+            @Param("now") LocalDateTime now,
             @Param("category") String category,
             Pageable pageable);
 

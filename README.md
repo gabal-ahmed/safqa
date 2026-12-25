@@ -384,7 +384,7 @@ Run these checks after C.5 or D.6:
 | `java -version` prints `1.8.0_...` | Java 8 is on PATH; the project needs JDK 17. | Install JDK 17 and set `SAFQA_JAVA_HOME` (preferred) or `JAVA_HOME` to its directory. In the manual path, also put `$JAVA_HOME/bin` on PATH. |
 | API 200 never appears; `dev-up.ps1` times out | First backend start is still downloading Maven/dependencies, or startup failed. | Watch `frontend/.logs/backend.log` and `frontend/.logs/backend.err.log` (PowerShell: `Get-Content -Wait .\frontend\.logs\backend.log`; bash: `tail -f frontend/.logs/backend.log`). Allow several minutes on first run, then rerun `dev-up.ps1`. |
 | Vite listens only on IPv6, or another Vite process holds port `5173` | `npm run dev` without `--host`, or a previous dev server was not stopped. | Use `npm run dev -- --host` (as `dev-up.ps1` does), or stop the existing listener with `dev-down.ps1`. `dev-up.ps1` checks both `localhost:5173` and `127.0.0.1:5173`. |
-| Blank page, stale auction state, or wrong user after switching accounts | Stale browser state/session or cached REST data. | Log out, refresh with Ctrl+F5, and clear site data for `localhost:5173` (including `localStorage` key `safqa.token`) if needed. Check the browser console. See `T4` and `A2` in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). |
+| Blank page, stale auction state, or wrong user after switching accounts | Stale browser state/session or cached REST data. | Log out, refresh with Ctrl+F5, and clear site data for `localhost:5173` (including `localStorage` key `safqa.token`) if needed. Check the browser console. See `A2` in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). |
 | `execution of scripts is disabled on this system` | Windows PowerShell execution policy blocks local scripts. | Use `powershell -NoProfile -ExecutionPolicy Bypass -File .\frontend\scripts\dev-up.ps1`, or run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first. |
 | `Missing container(s): safqa-postgres, safqa-redis` | Containers were never created or were removed. | Run the two `docker run` commands in C.3 / D.2. Check with `docker ps -a --filter "name=^/safqa-postgres$"`. `dev-up.ps1` only starts existing containers. |
 | Need to reseed demo data without losing container data | Seed users/auctions are missing or out of date. | Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File .\frontend\scripts\seed.ps1` from `frontend/`. Linux/macOS: `pwsh ./frontend/scripts/seed.ps1` from the repo root. It is safe to rerun. |
@@ -484,13 +484,13 @@ stateDiagram-v2
     SCHEDULED --> ACTIVE: scheduler activation at startTime
     ACTIVE --> ACTIVE: bid in final 10s extends endTime by 60s
     ACTIVE --> COMPLETED: scheduler settlement
-    ACTIVE --> PENDING_PAYMENT: intended insufficient-balance path
+    ACTIVE --> PENDING_PAYMENT: winner balance insufficient
     ACTIVE --> CANCELLED: seller/admin cancel
     SCHEDULED --> CANCELLED: seller/admin cancel
-    PENDING_PAYMENT --> COMPLETED: intended, not reliable yet
+    PENDING_PAYMENT --> COMPLETED: admin settles after top-up
 ```
 
-`PENDING_PAYMENT` and some `ENDED` writes are known to be unreliable; the UI treats `COMPLETED` and `CANCELLED` as the stable finished states. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full lifecycle, code map, and destination list.
+Some `ENDED` writes are known to be unreliable; the UI treats `COMPLETED` and `CANCELLED` as the stable finished states. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full lifecycle, code map, and destination list.
 
 ## How an auction works
 

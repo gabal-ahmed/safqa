@@ -105,7 +105,9 @@ public class WalletService {
         Auction auction = auctionRepository.findById(auctionId)
                 .orElseThrow(() -> new ResourceNotFoundException("المزاد غير موجود برقم: " + auctionId));
 
-        if (auction.getStatus() != AuctionStatus.ACTIVE && auction.getStatus() != AuctionStatus.SCHEDULED) {
+        // الحالة قد تبقى ACTIVE للحظات بعد انتهاء الوقت حتى تتم التسوية، لذلك نفحص الوقت أيضاً
+        boolean open = auction.getStatus() == AuctionStatus.ACTIVE || auction.getStatus() == AuctionStatus.SCHEDULED;
+        if (!open || !auction.getEndTime().isAfter(LocalDateTime.now())) {
             throw new AuctionClosedException("لا يمكن حجز تأمين لمزاد مغلق أو منتهي الصلاحية");
         }
 
@@ -241,7 +243,7 @@ public class WalletService {
      * - خصم المبلغ المتبقي من رصيد الفائز المتاح وتطبيق التأمين المحجوز.
      * - حساب عمولة المنصة وإيداع الصافي للبائع.
      * - فك حجز مبالغ التأمين لجميع الخاسرين.
-     * - تغيير حالة المزاد إلى COMPLETED.
+     * - تغيير حالة المزاد إلى COMPLETED، أو PENDING_PAYMENT إن لم يكفِ رصيد الفائز.
      *
      * @param auctionId معرف المزاد المراد تسويته
      * @return نتيجة التسوية المالية الكاملة
@@ -319,10 +321,24 @@ public class WalletService {
 
         // التحقق من كفاية الرصيد المتاح للفائز لسداد باقي القيمة
         if (winnerWallet.getAvailableBalance().compareTo(remainingToPay) < 0) {
+            // لا نرمي استثناءً هنا: الاستثناء يلغي المعاملة فيبقى المزاد ACTIVE وتتكرر التسوية بلا نهاية.
+            // يبقى تأمين الفائز محجوزاً، ويمكن إعادة التسوية من لوحة الإدارة بعد شحن رصيده.
+            int refundedCount = releaseLosingDeposits(auctionId, winnerId);
             auction.setStatus(AuctionStatus.PENDING_PAYMENT);
             auctionRepository.save(auction);
-            throw new InsufficientBalanceException("رصيد الفائز المتاح (" + winnerWallet.getAvailableBalance()
-                    + ") غير كافٍ لسداد المبلغ المتبقي من المزاد (" + remainingToPay + ")");
+
+            log.warn("Auction {} is pending payment. Winner {} has {} available but owes {}. Refunded: {}",
+                    auctionId, winnerId, winnerWallet.getAvailableBalance(), remainingToPay, refundedCount);
+            return SettlementResponse.builder()
+                    .auctionId(auctionId)
+                    .status(AuctionStatus.PENDING_PAYMENT)
+                    .winnerId(winnerId)
+                    .sellerId(sellerId)
+                    .finalPrice(finalPrice)
+                    .refundedParticipantsCount(refundedCount)
+                    .settledAt(LocalDateTime.now())
+                    .message("انتهى المزاد، لكن رصيد الفائز لا يكفي لسداد المبلغ المتبقي. المزاد بانتظار الدفع")
+                    .build();
         }
 
         // 1. معالجة محفظة الفائز:
